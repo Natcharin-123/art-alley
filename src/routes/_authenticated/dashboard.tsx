@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { QuotePanel } from "@/components/quote-panel";
 import { RequestThread } from "@/components/request-thread";
 import { InquiryList } from "@/components/inquiries";
 import { useSession } from "@/lib/auth";
@@ -264,13 +265,14 @@ function DashboardPage() {
                 {r.tags.length > 0 && (
                   <p className="mt-1 text-xs text-muted-foreground">{tx("Tags", "แท็ก")}: {r.tags.map((t) => tagName(t)).join(", ")}</p>
                 )}
+                <QuotePanel request={r} role="artist" onChanged={() => queryClient.invalidateQueries({ queryKey: ["incoming-requests", userId] })} />
                 <RequestThread request={r} userId={userId} />
                 {r.status === "accepted" && (
                   <button type="button" onClick={() => respond(r, "delivered")} className="btn-primary mt-4 !px-4 !py-1.5">{tx("Mark as delivered", "แจ้งว่าส่งมอบงานแล้ว")}</button>
                 )}
                 {r.status === "pending" && (
                   <div className="mt-4 flex gap-2">
-                    <button type="button" onClick={() => respond(r, "accepted")} className="btn-primary !px-4 !py-1.5">{tx("Accept", "รับงาน")}</button>
+                    <button type="button" disabled={r.quoteStatus !== "agreed"} title={r.quoteStatus !== "agreed" ? tx("The customer must agree to your quote first", "ลูกค้าต้องตกลงใบเสนอราคาก่อน") : undefined} onClick={() => respond(r, "accepted")} className="btn-primary !px-4 !py-1.5 disabled:opacity-50">{tx("Accept", "รับงาน")}</button>
                     <button type="button" onClick={() => respond(r, "declined")} className="btn-ghost !px-4 !py-1.5">{tx("Decline", "ปฏิเสธ")}</button>
                   </div>
                 )}

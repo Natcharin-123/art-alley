@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { QuotePanel } from "@/components/quote-panel";
 import { RequestThread } from "@/components/request-thread";
 import { InquiryList } from "@/components/inquiries";
 import { useSession } from "@/lib/auth";
@@ -90,6 +91,7 @@ function RequestsPage() {
               {r.tags.length > 0 && (
                 <p className="mt-1 text-xs text-muted-foreground">{tx("Tags", "แท็ก")}: {r.tags.map((t) => tagName(t)).join(", ")}</p>
               )}
+                <QuotePanel request={r} role="customer" onChanged={() => queryClient.invalidateQueries({ queryKey: ["my-requests", userId] })} />
                 <RequestThread request={r} userId={userId} />
               {r.status === "delivered" && (
                 <button type="button" onClick={() => confirmReceived(r.id)} className="btn-primary mt-4 !px-4 !py-1.5">{tx("Confirm I received the work", "ยืนยันว่าได้รับงานแล้ว")}</button>
