@@ -39,6 +39,8 @@ function RequestsPage() {
     queryClient.invalidateQueries({ queryKey: ["my-requests", userId] });
   };
 
+  if (!user) return <main className="mx-auto max-w-3xl px-5 py-16 text-muted-foreground">Loading…</main>;
+
   const requests = requestsQ.data ?? [];
   return (
     <main className="mx-auto max-w-3xl px-5 py-10">

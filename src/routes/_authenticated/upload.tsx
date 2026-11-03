@@ -51,6 +51,7 @@ function UploadPage() {
   const toggle = (id: string) => setTagIds((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
 
   const save = async (status: "draft" | "published") => {
+    if (!user) { toast.error("Please sign in again"); return; }
     if (!file) { toast.error("Choose an image file first"); return; }
     if (!title.trim()) { toast.error("A title is required"); return; }
     const priceNum = Number(price);

@@ -38,11 +38,14 @@ function FavoritesPage() {
         tags: (a.artwork_tags ?? []).map((at: any) => at.tags).filter(Boolean) as Tag[],
       }));
     },
+    enabled: !!user,
   });
 
   const favs = favsQ.data ?? [];
   const paths = favs.map((a) => a.imagePath);
   const urlsQ = useQuery({ queryKey: ["signed-urls", paths], queryFn: () => signedUrlMap(paths), enabled: paths.length > 0 });
+
+  if (!user) return <main className="mx-auto max-w-6xl px-5 py-16 text-muted-foreground">Loading…</main>;
 
   const remove = async (artworkId: string) => {
     const { error } = await supabase.from("favorites").delete().eq("user_id", userId).eq("artwork_id", artworkId);
