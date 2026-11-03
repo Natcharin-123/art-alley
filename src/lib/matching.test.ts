@@ -30,8 +30,8 @@ describe("matchArtworks (rule-based)", () => {
   it("ranks by number of matching tags, newest first on ties", () => {
     const r = matchArtworks(items, ["s1", "s2"], null);
     expect(r.map((m) => m.item.id)).toEqual(["c", "a", "b"]);
-    expect(r[0].matchedCount).toBe(2);
-    expect(r[0].totalSelected).toBe(2);
+    expect(r[0]!.matchedCount).toBe(2);
+    expect(r[0]!.totalSelected).toBe(2);
   });
 
   it("excludes artworks above the maximum budget", () => {
