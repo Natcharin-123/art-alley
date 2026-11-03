@@ -1,79 +1,112 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
-import { ARTISTS, STYLE_TAGS, type StyleTag, formatTHB, tagLabel } from "@/lib/data";
-import { matchArtists } from "@/lib/matching";
-import { Tag } from "@/components/site";
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { fetchPublishedArtworks, fetchTags, formatTHB, signedUrlMap, type Artwork } from "@/lib/marketplace";
+import { matchArtworks } from "@/lib/matching";
+import { ArtworkCard, EmptyMarketplace } from "@/components/site";
 
 export const Route = createFileRoute("/match")({
-  validateSearch: (s: Record<string, unknown>): { tags?: string[] | undefined; budget?: number | undefined } => ({
-    tags: Array.isArray(s["tags"]) ? s["tags"].filter((t): t is string => typeof t === "string") : undefined,
-    budget: typeof s["budget"] === "number" && s["budget"] > 0 ? s["budget"] : undefined,
-  }),
   head: () => ({
     meta: [
-      { title: "Find a Matching Artist — Online Art Marketplace (Demo)" },
-      { name: "description", content: "Rule-based tag matching ranks artists by your chosen styles and budget." },
-      { property: "og:title", content: "Find a Matching Artist" },
-      { property: "og:description", content: "Transparent tag-based artist matching, no AI." },
+      { title: "Match by Tags — Online Art Marketplace" },
+      { name: "description", content: "Select tags and a budget; a transparent rule-based score ranks matching artwork." },
+      { property: "og:title", content: "Match by Tags — Online Art Marketplace" },
+      { property: "og:description", content: "Select tags and a budget; a transparent rule-based score ranks matching artwork." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: MatchPage,
 });
 
 function MatchPage() {
-  const search = Route.useSearch();
-  const navigate = Route.useNavigate();
-  const tags = (search.tags ?? []).filter((t): t is StyleTag => (STYLE_TAGS as readonly string[]).includes(t));
-  const [budget, setBudget] = useState(search.budget?.toString() ?? "");
-  const results = matchArtists(ARTISTS, tags, search.budget ?? null);
+  const tagsQ = useQuery({ queryKey: ["tags"], queryFn: fetchTags });
+  const artworksQ = useQuery({ queryKey: ["artworks", "published"], queryFn: fetchPublishedArtworks });
+  const artworks = artworksQ.data ?? [];
+  const paths = artworks.map((a) => a.imagePath);
+  const urlsQ = useQuery({ queryKey: ["signed-urls", paths], queryFn: () => signedUrlMap(paths), enabled: paths.length > 0 });
 
-  const toggle = (t: StyleTag) => navigate({ search: (p) => ({ ...p, tags: tags.includes(t) ? tags.filter((x: StyleTag) => x !== t) : [...tags, t] }), replace: true });
-  const applyBudget = (v: string) => {
-    setBudget(v);
-    const n = Number(v);
-    navigate({ search: (p) => ({ ...p, budget: v.trim() && n > 0 ? n : undefined }), replace: true });
-  };
+  const [selected, setSelected] = useState<string[]>([]);
+  const [budget, setBudget] = useState("");
+
+  const maxBudget = budget.trim() === "" || isNaN(Number(budget)) ? null : Number(budget);
+  const matches = useMemo(
+    () =>
+      matchArtworks(
+        artworks.map((a: Artwork) => ({ ...a, tagIds: a.tags.map((t) => t.id) })),
+        selected,
+        maxBudget,
+      ),
+    [artworks, selected, maxBudget],
+  );
+
+  const toggle = (id: string) => setSelected((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+  const tags = tagsQ.data ?? [];
+  const byCategory = (c: string) => tags.filter((t) => t.category === c);
 
   return (
-    <main className="mx-auto max-w-4xl px-5 py-10">
-      <h1 className="font-display text-4xl">Find a matching artist</h1>
-      <p className="mt-2 text-muted-foreground">Pick the styles you want and your budget. Ranking is a fixed rule: <strong className="text-foreground">10 points per matching tag</strong> + <strong className="text-foreground">5 points</strong> if your budget meets the artist's minimum. No AI is used.</p>
+    <main className="mx-auto max-w-6xl px-5 py-10">
+      <section className="mb-8 max-w-2xl">
+        <h1 className="font-display text-4xl md:text-5xl leading-tight">Match artwork by tags</h1>
+        <p className="mt-3 text-muted-foreground">
+          Pick the tags you care about and a maximum budget. Each result shows exactly how many of your tags it
+          matches — a simple, transparent rule, not an AI recommendation.
+        </p>
+      </section>
 
-      <div className="mt-8 space-y-5 rounded-lg border border-border bg-card p-5">
-        <div>
-          <p className="label">Styles</p>
-          <div className="flex flex-wrap gap-1.5">
-            {STYLE_TAGS.map((t) => <button key={t} type="button" onClick={() => toggle(t)} aria-pressed={tags.includes(t)} className={tags.includes(t) ? "tag tag-active" : "tag"}>{tagLabel(t)}</button>)}
+      <div className="rounded-lg border border-border bg-card p-5 space-y-5">
+        {(["style", "type", "medium"] as const).map((c) => (
+          <div key={c}>
+            <p className="label capitalize">{c}</p>
+            <div className="flex flex-wrap gap-1.5">
+              {byCategory(c).map((t) => (
+                <button key={t.id} type="button" onClick={() => toggle(t.id)} className={selected.includes(t.id) ? "tag tag-active" : "tag"} aria-pressed={selected.includes(t.id)}>{t.name}</button>
+              ))}
+            </div>
           </div>
-        </div>
+        ))}
         <div className="max-w-xs">
-          <label className="label" htmlFor="budget">Budget (THB)</label>
-          <input id="budget" type="number" min={1} className="field" value={budget} onChange={(e) => applyBudget(e.target.value)} placeholder="e.g. 5000" />
+          <label className="label" htmlFor="budget">Maximum budget (THB)</label>
+          <input id="budget" type="number" min={0} className="field" value={budget} onChange={(e) => setBudget(e.target.value)} placeholder="No limit" />
         </div>
       </div>
 
-      <section className="mt-8 space-y-4">
-        {tags.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-border p-8 text-center text-muted-foreground">Select at least one style to see matching artists.</p>
-        ) : results.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-border p-8 text-center text-muted-foreground">No artists share these tags. Try a different style.</p>
-        ) : results.map((m, i) => (
-          <article key={m.artist.id} className="flex flex-col gap-4 rounded-lg border border-border bg-card p-5 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="text-xs text-muted-foreground">#{i + 1} · score {m.score}</p>
-              <Link to="/artists/$id" params={{ id: m.artist.id }} className="font-display text-2xl hover:underline">{m.artist.name}</Link>
-              <p className="mt-2 text-sm">Matched {m.matchedTags.length} of {tags.length} tags:</p>
-              <div className="mt-1 flex flex-wrap gap-1.5">{m.matchedTags.map((t) => <Tag key={t} t={t} active />)}</div>
-              <p className="mt-2 text-sm text-muted-foreground">
-                {search.budget === undefined ? `No budget entered (artist minimum ${formatTHB(m.artist.commissionMin)}).`
-                  : m.withinBudget ? `Within budget: minimum ${formatTHB(m.artist.commissionMin)} (+5).`
-                  : `Over budget: minimum ${formatTHB(m.artist.commissionMin)}.`}
-              </p>
+      <section className="mt-10">
+        {artworksQ.isLoading ? (
+          <p className="text-muted-foreground">Loading artwork…</p>
+        ) : artworks.length === 0 ? (
+          <EmptyMarketplace signedIn={false} />
+        ) : matches.length === 0 ? (
+          <div className="rounded-lg border border-dashed border-border p-10 text-center">
+            <p className="font-display text-xl">No artwork matches your selection</p>
+            <p className="mt-2 text-sm text-muted-foreground">Try fewer tags or a higher budget.</p>
+            <button onClick={() => { setSelected([]); setBudget(""); }} className="btn-primary mt-5">Clear selection</button>
+          </div>
+        ) : (
+          <>
+            <p className="mb-4 text-sm text-muted-foreground">
+              {matches.length} eligible {matches.length === 1 ? "artwork" : "artworks"}
+              {selected.length > 0 && ` — ranked by matching tags, then newest first`}
+            </p>
+            <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+              {matches.map((m) => (
+                <div key={m.item.id}>
+                  <ArtworkCard a={m.item} imageUrl={urlsQ.data?.[m.item.imagePath]} />
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    {m.totalSelected === 0
+                      ? `No tags selected — shown because it fits your budget (${formatTHB(m.item.price)}).`
+                      : `Matches ${m.matchedCount} of your ${m.totalSelected} selected tags.`}
+                  </p>
+                </div>
+              ))}
             </div>
-            <Link to="/commission" search={{ artist: m.artist.id }} className="btn-primary self-start sm:self-auto">Request</Link>
-          </article>
-        ))}
+          </>
+        )}
       </section>
+
+      <p className="mt-10 text-sm text-muted-foreground">
+        Looking for something custom? <Link to="/commission" className="underline">Send a commission request</Link> to an artist.
+      </p>
     </main>
   );
 }
