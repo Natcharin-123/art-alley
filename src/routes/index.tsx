@@ -1,144 +1,124 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Brush, Monitor } from "lucide-react";
 import { fetchPublishedArtworks, fetchTags, signedUrlMap } from "@/lib/marketplace";
-import { filterArtworks } from "@/lib/matching";
-import { ArtworkCard, EmptyMarketplace } from "@/components/site";
-import { useSession } from "@/lib/auth";
+import { ArtworkCard } from "@/components/site";
+import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Discover Artwork — Online Art Marketplace" },
-      { name: "description", content: "Browse real artwork uploaded by Thai artists. Filter by style, medium, type and budget." },
-      { property: "og:title", content: "Discover Artwork — Online Art Marketplace" },
-      { property: "og:description", content: "Browse real artwork uploaded by Thai artists. Filter by style, medium, type and budget." },
+      { title: "Online Art Marketplace — A Platform Where Art Finds Its People" },
+      { name: "description", content: "Discover original work by Thai artists and find a commission artist through transparent, rule-based tag matching." },
+      { property: "og:title", content: "Online Art Marketplace — A Platform Where Art Finds Its People" },
+      { property: "og:description", content: "Discover original work by Thai artists and find a commission artist through transparent, rule-based tag matching." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: Index,
+  component: Home,
 });
 
-const num = (s: string) => (s.trim() === "" || isNaN(Number(s)) ? null : Number(s));
-
-type Sort = "newest" | "price-asc" | "price-desc";
-
-function Index() {
-  const { user } = useSession();
+function Home() {
+  const { t } = useI18n();
+  const navigate = useNavigate();
+  const [q, setQ] = useState("");
   const tagsQ = useQuery({ queryKey: ["tags"], queryFn: fetchTags });
   const artworksQ = useQuery({ queryKey: ["artworks", "published"], queryFn: fetchPublishedArtworks });
-  const paths = (artworksQ.data ?? []).map((a) => a.imagePath);
-  const urlsQ = useQuery({
-    queryKey: ["signed-urls", paths],
-    queryFn: () => signedUrlMap(paths),
-    enabled: paths.length > 0,
-  });
-
-  const [query, setQuery] = useState("");
-  const [tagIds, setTagIds] = useState<string[]>([]);
-  const [medium, setMedium] = useState("");
-  const [type, setType] = useState("");
-  const [min, setMin] = useState("");
-  const [max, setMax] = useState("");
-  const [sort, setSort] = useState<Sort>("newest");
-
-  const artworks = artworksQ.data ?? [];
-  const tags = tagsQ.data ?? [];
-  const styleTags = tags.filter((t) => t.category === "style");
-  const mediumTags = tags.filter((t) => t.category === "medium");
-  const typeTags = tags.filter((t) => t.category === "type");
-
-  const results = useMemo(() => {
-    const filtered = filterArtworks(artworks, { query, tagIds, medium, type, min: num(min), max: num(max) });
-    const sorted = [...filtered];
-    if (sort === "price-asc") sorted.sort((a, b) => a.price - b.price);
-    else if (sort === "price-desc") sorted.sort((a, b) => b.price - a.price);
-    return sorted;
-  }, [artworks, query, tagIds, medium, type, min, max, sort]);
-
-  const toggle = (id: string) => setTagIds((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
-  const reset = () => { setQuery(""); setTagIds([]); setMedium(""); setType(""); setMin(""); setMax(""); setSort("newest"); };
-  const badRange = num(min) !== null && num(max) !== null && num(min)! > num(max)!;
+  const recent = (artworksQ.data ?? []).slice(0, 3);
+  const paths = recent.map((a) => a.imagePath);
+  const urlsQ = useQuery({ queryKey: ["signed-urls", paths], queryFn: () => signedUrlMap(paths), enabled: paths.length > 0 });
+  const styles = (tagsQ.data ?? []).filter((x) => x.category === "style");
 
   return (
-    <main className="mx-auto max-w-6xl px-5 py-10">
-      <section className="mb-10 max-w-2xl">
-        <h1 className="font-display text-4xl md:text-5xl leading-tight">Discover art by Thai artists</h1>
-        <p className="mt-3 text-muted-foreground">
-          Every listing is real work uploaded by its artist. Search, or filter by style, medium, type and budget.
-        </p>
+    <main>
+      <section className="mx-auto max-w-6xl px-5 pt-16 pb-12 md:pt-24">
+        <p className="text-sm tracking-wide text-primary">{t("home.tagline")}</p>
+        <h1 className="mt-4 max-w-3xl font-display text-5xl leading-[1.05] md:text-7xl">{t("home.title")}</h1>
+        <p className="mt-6 max-w-xl text-lg text-muted-foreground">{t("home.sub")}</p>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <Link to="/explore" className="btn-primary">{t("home.ctaExplore")}</Link>
+          <Link to="/match" className="btn-ghost">{t("home.ctaFind")}</Link>
+        </div>
+        <form
+          className="mt-10 flex max-w-lg gap-2"
+          onSubmit={(e) => { e.preventDefault(); navigate({ to: "/artists", search: { q: q.trim() } }); }}
+        >
+          <label htmlFor="home-q" className="sr-only">{t("home.search")}</label>
+          <input id="home-q" className="field" placeholder={t("home.search")} value={q} onChange={(e) => setQ(e.target.value)} maxLength={80} />
+          <button type="submit" className="btn-primary">{t("home.searchBtn")}</button>
+        </form>
       </section>
 
-      {artworksQ.isLoading ? (
-        <p className="text-muted-foreground">Loading artwork…</p>
-      ) : artworksQ.isError ? (
-        <p className="text-destructive">Could not load artwork. Please try again later.</p>
-      ) : artworks.length === 0 ? (
-        <EmptyMarketplace signedIn={!!user} />
-      ) : (
-        <div className="grid gap-8 md:grid-cols-[260px_1fr]">
-          <aside className="space-y-6">
-            <div>
-              <label className="label" htmlFor="q">Search</label>
-              <input id="q" className="field" placeholder="Title or artist" value={query} onChange={(e) => setQuery(e.target.value)} maxLength={80} />
-            </div>
-            <div>
-              <p className="label">Style tags</p>
-              <div className="flex flex-wrap gap-1.5">
-                {styleTags.map((t) => (
-                  <button key={t.id} type="button" onClick={() => toggle(t.id)} className={tagIds.includes(t.id) ? "tag tag-active" : "tag"} aria-pressed={tagIds.includes(t.id)}>{t.name}</button>
-                ))}
-              </div>
-            </div>
-            <div>
-              <label className="label" htmlFor="medium">Medium</label>
-              <select id="medium" className="field" value={medium} onChange={(e) => setMedium(e.target.value)}>
-                <option value="">All media</option>
-                {mediumTags.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-              </select>
-            </div>
-            <div>
-              <label className="label" htmlFor="type">Artwork type</label>
-              <select id="type" className="field" value={type} onChange={(e) => setType(e.target.value)}>
-                <option value="">All types</option>
-                {typeTags.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-              </select>
-            </div>
-            <div>
-              <p className="label">Budget (THB)</p>
-              <div className="flex gap-2">
-                <input className="field" type="number" min={0} placeholder="Min" value={min} onChange={(e) => setMin(e.target.value)} aria-label="Minimum budget" />
-                <input className="field" type="number" min={0} placeholder="Max" value={max} onChange={(e) => setMax(e.target.value)} aria-label="Maximum budget" />
-              </div>
-              {badRange && <p className="mt-1 text-xs text-destructive">Minimum is higher than maximum.</p>}
-            </div>
-            <button type="button" onClick={reset} className="btn-ghost w-full">Reset filters</button>
-          </aside>
-
-          <section>
-            <div className="mb-4 flex items-center justify-between gap-3">
-              <p className="text-sm text-muted-foreground">{results.length} of {artworks.length} artworks</p>
-              <select className="field !w-auto" value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Sort results">
-                <option value="newest">Newest first</option>
-                <option value="price-asc">Price: low to high</option>
-                <option value="price-desc">Price: high to low</option>
-              </select>
-            </div>
-            {results.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-border p-10 text-center">
-                <p className="font-display text-xl">No artworks match these filters</p>
-                <p className="mt-2 text-sm text-muted-foreground">Try removing a tag or widening the budget.</p>
-                <button onClick={reset} className="btn-primary mt-5">Reset filters</button>
-              </div>
-            ) : (
-              <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-                {results.map((a) => <ArtworkCard key={a.id} a={a} imageUrl={urlsQ.data?.[a.imagePath]} />)}
-              </div>
-            )}
-          </section>
-        </div>
+      {styles.length > 0 && (
+        <section className="mx-auto max-w-6xl px-5 py-8">
+          <h2 className="font-display text-2xl">{t("home.styles")}</h2>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {styles.map((s) => (
+              <Link key={s.id} to="/match" search={{ tags: [s.id] }} className="tag hover:border-primary">{s.name}</Link>
+            ))}
+          </div>
+        </section>
       )}
+
+      <section className="mx-auto max-w-6xl px-5 py-10">
+        <div className="flex items-end justify-between gap-4">
+          <h2 className="font-display text-2xl">{t("home.recent")}</h2>
+          <Link to="/explore" className="text-sm underline">{t("home.ctaExplore")}</Link>
+        </div>
+        {recent.length === 0 ? (
+          <p className="mt-4 rounded-lg border border-dashed border-border p-10 text-center text-muted-foreground">{t("home.recentEmpty")}</p>
+        ) : (
+          <div className="mt-6 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+            {recent.map((a) => <ArtworkCard key={a.id} a={a} imageUrl={urlsQ.data?.[a.imagePath]} />)}
+          </div>
+        )}
+      </section>
+
+      <section className="bg-secondary/60">
+        <div className="mx-auto max-w-6xl px-5 py-14">
+          <h2 className="font-display text-3xl">{t("home.how")}</h2>
+          <ol className="mt-8 grid gap-6 md:grid-cols-4">
+            {(["home.step1", "home.step2", "home.step3", "home.step4"] as const).map((k, i) => (
+              <li key={k} className="rounded-lg bg-card p-5">
+                <span className="font-display text-3xl text-primary">{i + 1}</span>
+                <p className="mt-2 text-sm">{t(k)}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-5 py-14">
+        <h2 className="font-display text-3xl">{t("home.types")}</h2>
+        <div className="mt-6 grid gap-6 md:grid-cols-2">
+          <div className="rounded-lg border border-border bg-card p-6">
+            <Brush className="h-6 w-6 text-primary" aria-hidden />
+            <h3 className="mt-3 font-display text-xl">{t("match.traditional")}</h3>
+            <p className="mt-2 text-sm text-muted-foreground">{t("home.trad")}</p>
+          </div>
+          <div className="rounded-lg border border-border bg-card p-6">
+            <Monitor className="h-6 w-6 text-primary" aria-hidden />
+            <h3 className="mt-3 font-display text-xl">{t("match.digital")}</h3>
+            <p className="mt-2 text-sm text-muted-foreground">{t("home.digi")}</p>
+          </div>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-5 pb-6">
+        <div className="grid gap-6 rounded-lg bg-primary p-8 text-primary-foreground md:grid-cols-2 md:p-12">
+          <div>
+            <h2 className="font-display text-3xl">{t("home.commission")}</h2>
+            <p className="mt-3 opacity-90">{t("home.commissionText")}</p>
+            <Link to="/match" className="mt-6 inline-flex rounded-md bg-background px-5 py-2.5 text-sm font-medium text-foreground">{t("home.ctaFind")}</Link>
+          </div>
+          <div className="md:border-l md:border-primary-foreground/20 md:pl-8">
+            <p className="font-display text-2xl">{t("home.artistCta")}</p>
+            <Link to="/auth" className="mt-6 inline-flex rounded-md border border-primary-foreground/40 px-5 py-2.5 text-sm font-medium">{t("home.artistBtn")}</Link>
+          </div>
+        </div>
+      </section>
     </main>
   );
 }
