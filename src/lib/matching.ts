@@ -48,9 +48,10 @@ export interface ArtworkFilter {
   max: number | null;
 }
 
-export interface FilterableArtwork extends MatchableArtwork {
+export interface FilterableArtwork {
   title: string;
   artistName: string;
+  price: number;
   tags: { id: string; category: string }[];
 }
 
@@ -62,7 +63,7 @@ export function filterArtworks<T extends FilterableArtwork>(artworks: T[], f: Ar
       const hay = `${a.title} ${a.artistName}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
-    if (f.tagIds.some((t) => !a.tagIds.includes(t))) return false;
+    if (f.tagIds.some((t) => !a.tags.some((tag) => tag.id === t))) return false;
     if (f.medium && !a.tags.some((t) => t.category === "medium" && t.id === f.medium)) return false;
     if (f.type && !a.tags.some((t) => t.category === "type" && t.id === f.type)) return false;
     if (f.min !== null && a.price < f.min) return false;

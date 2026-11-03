@@ -48,7 +48,7 @@ export function TagPill({ name, active }: { name: string; active?: boolean }) {
   return <span className={active ? "tag tag-active" : "tag"}>{name}</span>;
 }
 
-export function ArtworkCard({ a, imageUrl }: { a: Artwork; imageUrl?: string }) {
+export function ArtworkCard({ a, imageUrl }: { a: Artwork; imageUrl?: string | undefined }) {
   return (
     <Link to="/artworks/$id" params={{ id: a.id }} className="group block">
       <div className="overflow-hidden rounded-lg bg-muted">
