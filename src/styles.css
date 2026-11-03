@@ -165,3 +165,7 @@
   .section-title { @apply font-display text-4xl leading-[1.05] tracking-tight md:text-6xl; }
   .link-underline { @apply underline decoration-foreground/30 underline-offset-4 transition hover:decoration-foreground; }
 }
+
+/* Thai script: wide letter-spacing and tight leading break readability */
+html[lang="th"] .eyebrow, html[lang="th"] .label { letter-spacing: 0.02em; }
+html[lang="th"] h1, html[lang="th"] h2, html[lang="th"] h3 { line-height: 1.2; overflow-wrap: anywhere; }

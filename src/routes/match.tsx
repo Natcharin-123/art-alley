@@ -117,12 +117,12 @@ function MatchPage() {
                 const a = m.artist;
                 const cover = a.coverPath ? urlsQ.data?.[a.coverPath] : undefined;
                 return (
-                  <li key={a.id} className="grid gap-6 rounded-2xl border border-border bg-card p-5 sm:grid-cols-[160px_minmax(0,1fr)_auto] sm:items-center">
+                  <li key={a.id} className="grid grid-cols-[80px_minmax(0,1fr)] gap-4 rounded-2xl border border-border bg-card p-4 sm:grid-cols-[160px_minmax(0,1fr)_auto] sm:items-center sm:gap-6 sm:p-5">
                     <div className="aspect-square overflow-hidden rounded-xl bg-secondary">
                       {cover ? <img src={cover} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-muted-foreground"><ImageIcon className="h-8 w-8" aria-hidden /></div>}
                     </div>
                     <div>
-                      <h2 className="flex flex-wrap items-center gap-3 font-display text-3xl">{a.name}{a.isDemo && <DemoBadge />}</h2>
+                      <h2 className="flex flex-wrap items-center gap-2 font-display text-2xl sm:text-3xl">{a.name}{a.isDemo && <DemoBadge />}</h2>
                       <p className="text-sm text-muted-foreground">
                         {a.startingPrice !== null ? `${t("match.from")} ${formatTHB(a.startingPrice)}` : t("match.priceUnknown")}
                         {a.artTypes.length > 0 && ` · ${a.artTypes.map((x) => t(`match.${x}`)).join(" / ")}`}
@@ -136,7 +136,7 @@ function MatchPage() {
                         {search.max !== undefined && a.startingPrice !== null && <li>✓ {formatTHB(a.startingPrice)} ≤ {formatTHB(search.max)}</li>}
                       </ul>
                     </div>
-                    <div className="flex flex-col gap-2">
+                    <div className="col-span-2 flex flex-col gap-2 sm:col-span-1">
                       <Link to="/artists/$id" params={{ id: a.id }} search={search} className="btn-ghost text-center">{t("match.viewProfile")}</Link>
                       <Link to="/commission" search={{ artist: a.id, tags: search.tags, type: search.type, budget: search.max ?? search.min }} className="btn-primary text-center">{t("match.select")}</Link>
                     </div>
