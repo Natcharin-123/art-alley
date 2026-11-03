@@ -5,7 +5,8 @@ import { ImageIcon, Menu, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useSession } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
-import { formatTHB, type Artwork, type Availability } from "@/lib/marketplace";
+import { fetchArtistProfile, formatTHB, type Artwork, type Availability } from "@/lib/marketplace";
+import { useQuery } from "@tanstack/react-query";
 
 function LangSwitch() {
   const { lang, setLang } = useI18n();
