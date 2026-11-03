@@ -226,7 +226,7 @@ function DashboardPage() {
               <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
                 <div>
                   <p className="font-medium">{a.title}</p>
-                  <p className="text-sm text-muted-foreground">{formatTHB(a.price)} · <span className={STATUS_STYLES[a.status]}>{tx(...(STATUS_TEXT[a.status] ?? [a.status, a.status]))}</span></p>
+                  <p className="text-sm text-muted-foreground">{a.purpose === "portfolio" ? tx("Portfolio only", "ผลงานในพอร์ต") : formatTHB(a.price)} · <span className={STATUS_STYLES[a.status]}>{tx(...(STATUS_TEXT[a.status] ?? [a.status, a.status]))}</span></p>
                 </div>
                 <div className="flex flex-wrap gap-2 text-sm">
                   <Link to="/edit/$id" params={{ id: a.id }} className="btn-ghost !px-3 !py-1.5">{tx("Edit", "แก้ไข")}</Link>
