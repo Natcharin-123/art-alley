@@ -1,28 +1,72 @@
-import { describe, it, expect } from "vitest";
-import { ARTISTS, ARTWORKS, getArtist } from "./data";
-import { filterArtworks, matchArtists } from "./matching";
+import { describe, expect, it } from "vitest";
+import { filterArtworks, matchArtworks, type FilterableArtwork } from "./matching";
 
-const name = (id: string) => getArtist(id)?.name ?? "";
-const base = { query: "", tags: [], type: "" as const, min: null, max: null };
+const mk = (
+  id: string,
+  price: number,
+  createdAt: string,
+  tagIds: string[],
+  title = id,
+  artistName = "Artist",
+): FilterableArtwork => ({
+  id,
+  price,
+  createdAt,
+  tagIds,
+  title,
+  artistName,
+  tags: tagIds.map((t) => ({ id: t, category: t.startsWith("m-") ? "medium" : "style" })),
+});
 
-describe("filterArtworks", () => {
-  it("max budget excludes pricier works", () => {
-    const r = filterArtworks(ARTWORKS, { ...base, max: 4000 }, name);
-    expect(r.every((a) => a.price <= 4000)).toBe(true);
-    expect(r.map((a) => a.id)).toEqual(["market-cat", "grandmother"]);
+describe("matchArtworks (rule-based)", () => {
+  const items = [
+    mk("a", 1000, "2026-01-01", ["s1", "s2"]),
+    mk("b", 2000, "2026-02-01", ["s1"]),
+    mk("c", 3000, "2026-03-01", ["s1", "s2", "s3"]),
+  ];
+
+  it("ranks by number of matching tags, newest first on ties", () => {
+    const r = matchArtworks(items, ["s1", "s2"], null);
+    expect(r.map((m) => m.item.id)).toEqual(["c", "a", "b"]);
+    expect(r[0].matchedCount).toBe(2);
+    expect(r[0].totalSelected).toBe(2);
   });
-  it("requires all selected tags", () => {
-    const r = filterArtworks(ARTWORKS, { ...base, tags: ["traditional-thai", "ceramic"] }, name);
-    expect(r.map((a) => a.id)).toEqual(["celadon-vase"]);
+
+  it("excludes artworks above the maximum budget", () => {
+    const r = matchArtworks(items, ["s1"], 1500);
+    expect(r.map((m) => m.item.id)).toEqual(["a"]);
+  });
+
+  it("excludes artworks with zero matching tags", () => {
+    const r = matchArtworks(items, ["s3"], null);
+    expect(r.map((m) => m.item.id)).toEqual(["c"]);
+  });
+
+  it("returns everything eligible when no tags are selected", () => {
+    const r = matchArtworks(items, [], 2500);
+    expect(r.map((m) => m.item.id)).toEqual(["b", "a"]); // newest first
   });
 });
 
-describe("matchArtists", () => {
-  it("ranks by matched tags then budget fit, excludes zero matches", () => {
-    const r = matchArtists(ARTISTS, ["traditional-thai", "gold-leaf"], 5000);
-    expect(r.map((m) => [m.artist.id, m.score])).toEqual([
-      ["somchai", 20],
-      ["mali", 15],
-    ]);
+describe("filterArtworks (discovery)", () => {
+  const items = [
+    mk("a", 1000, "2026-01-01", ["s1", "m-digital"], "Sunset", "Nalin"),
+    mk("b", 5000, "2026-02-01", ["s1", "s2"], "Portrait", "Anan"),
+  ];
+
+  it("requires ALL selected tags", () => {
+    expect(filterArtworks(items, { query: "", tagIds: ["s1", "s2"], medium: "", type: "", min: null, max: null }).map((a) => a.id)).toEqual(["b"]);
+  });
+
+  it("searches title and artist name", () => {
+    expect(filterArtworks(items, { query: "nalin", tagIds: [], medium: "", type: "", min: null, max: null }).map((a) => a.id)).toEqual(["a"]);
+  });
+
+  it("applies the budget range", () => {
+    expect(filterArtworks(items, { query: "", tagIds: [], medium: "", type: "", min: 2000, max: 6000 }).map((a) => a.id)).toEqual(["b"]);
+  });
+
+  it("filters by medium tag category", () => {
+    expect(filterArtworks(items, { query: "", tagIds: [], medium: "m-digital", type: "", min: null, max: null }).map((a) => a.id)).toEqual(["a"]);
   });
 });
