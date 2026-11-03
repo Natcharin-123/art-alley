@@ -4,7 +4,7 @@ import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/auth")({
-  validateSearch: (s: Record<string, unknown>): { redirect?: string } => ({
+  validateSearch: (s: Record<string, unknown>): { redirect?: string | undefined } => ({
     redirect: typeof s["redirect"] === "string" && s["redirect"].startsWith("/") ? s["redirect"] : undefined,
   }),
   head: () => ({
@@ -40,7 +40,7 @@ function AuthPage() {
 
     if (mode === "forgot") {
       const emailCheck = z.string().trim().email("Enter a valid email").safeParse(email);
-      if (!emailCheck.success) { setError(emailCheck.error.issues[0].message); return; }
+      if (!emailCheck.success) { setError(emailCheck.error.issues[0]?.message ?? "Enter a valid email"); return; }
       setBusy(true);
       const { error: err } = await supabase.auth.resetPasswordForEmail(email.trim(), {
         redirectTo: `${window.location.origin}/reset-password`,
@@ -52,7 +52,7 @@ function AuthPage() {
     }
 
     const check = credSchema.safeParse({ email, password, displayName });
-    if (!check.success) { setError(check.error.issues[0].message); return; }
+    if (!check.success) { setError(check.error.issues[0]?.message ?? "Invalid input"); return; }
     setBusy(true);
 
     if (mode === "signup") {

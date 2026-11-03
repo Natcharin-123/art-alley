@@ -8,7 +8,7 @@ import { useSession } from "@/lib/auth";
 import { fetchArtistProfile, fetchTags, formatTHB } from "@/lib/marketplace";
 
 export const Route = createFileRoute("/_authenticated/commission")({
-  validateSearch: (s: Record<string, unknown>): { artist?: string } => ({
+  validateSearch: (s: Record<string, unknown>): { artist?: string | undefined } => ({
     artist: typeof s["artist"] === "string" ? s["artist"] : undefined,
   }),
   head: () => ({
