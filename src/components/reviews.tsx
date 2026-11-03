@@ -75,12 +75,12 @@ export function ArtistReviews({ artistId }: { artistId: string }) {
 
 /** Customer-side form; shown only for completed requests. The database re-checks eligibility. */
 export function ReviewForm({ requestId, artistId, customerId }: { requestId: string; artistId: string; customerId: string }) {
-  const { tx, fmtDate } = useI18n();
+  const { tx } = useI18n();
   const qc = useQueryClient();
   const mineQ = useQuery({
     queryKey: ["my-review", requestId],
     queryFn: async () => {
-      const { data } = await supabase.from("reviews").select("id,rating,body").eq("request_id", requestId).maybeSingle();
+      const { data } = await supabase.from("reviews").select("id,rating,body,is_test").eq("request_id", requestId).maybeSingle();
       return data;
     },
   });
