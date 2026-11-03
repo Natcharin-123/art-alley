@@ -4,8 +4,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { fetchArtistProfile, formatTHB, signedUrlMap, type Artwork } from "@/lib/marketplace";
 import { ArtworkCard, TagPill } from "@/components/site";
 import { useSession } from "@/lib/auth";
+import { parseMatchSearch } from "@/lib/match-search";
 
 export const Route = createFileRoute("/artists/$id")({
+  validateSearch: parseMatchSearch,
   head: () => ({
     meta: [
       { title: "Artist Profile — Online Art Marketplace" },
@@ -20,6 +22,7 @@ export const Route = createFileRoute("/artists/$id")({
 function ArtistPage() {
   const { id } = Route.useParams();
   const { user } = useSession();
+  const carry = Route.useSearch();
 
   const profileQ = useQuery({ queryKey: ["artist", id], queryFn: () => fetchArtistProfile(id) });
   const nameQ = useQuery({
