@@ -40,7 +40,7 @@ function Home() {
       <section className="mx-auto grid max-w-7xl gap-12 px-5 pt-14 pb-20 lg:grid-cols-[1.15fr_1fr] lg:items-center lg:px-8 lg:pt-20">
         <div className="animate-in fade-in slide-in-from-bottom-4 duration-700">
           <p className="eyebrow">{t("home.eyebrow")}</p>
-          <h1 className="mt-6 font-display text-[clamp(3rem,7vw,6.5rem)] leading-[0.95] tracking-tight">{t("home.title")}</h1>
+          <h1 className="mt-6 font-display text-[clamp(2.6rem,7vw,6.5rem)] leading-[0.95] tracking-tight">{t("home.title")}</h1>
           <p className="mt-8 max-w-lg text-lg leading-relaxed text-muted-foreground">{t("home.sub")}</p>
           <div className="mt-10 flex flex-wrap gap-3">
             <Link to="/explore" className="btn-primary">{t("home.ctaExplore")} <ArrowRight className="h-4 w-4" /></Link>
@@ -54,11 +54,11 @@ function Home() {
             ) : <ImageIcon className="h-12 w-12 text-subtle" aria-hidden />}
           </div>
           <div className="col-span-2 row-span-3 rounded-2xl bg-ink p-5 text-ink-foreground flex flex-col justify-end">
-            <p className="font-display text-2xl italic leading-tight">{t("home.tagline")}</p>
+            <p className="font-display text-lg italic leading-tight sm:text-2xl">{t("home.tagline")}</p>
           </div>
           <div className="col-span-2 row-span-3 rounded-2xl bg-primary p-5 text-primary-foreground flex flex-col justify-between">
             <p className="eyebrow !text-primary-foreground/70">{t("home.findEyebrow")}</p>
-            <Link to="/match" className="font-display text-2xl leading-tight hover:underline">{t("home.ctaFind")} →</Link>
+            <Link to="/match" className="font-display text-lg leading-tight hover:underline sm:text-2xl">{t("home.ctaFind")} →</Link>
           </div>
           {heroArt && (
             <Link to="/artworks/$id" params={{ id: heroArt.id }} className="absolute bottom-5 left-5 right-[42%] rounded-full bg-card/95 px-5 py-3 shadow-lg backdrop-blur flex items-center justify-between gap-3">
