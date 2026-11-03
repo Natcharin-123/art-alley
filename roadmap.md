@@ -1,5 +1,14 @@
-# Roadmap — Functional Art Marketplace
+# Roadmap — Online Art Marketplace (staged brief)
 
-All tasks complete. Verified end-to-end in a browser: signup, artist profile,
-artwork upload + publish, guest discovery, favorites, commission request,
-artist accept, customer status view. Build OK, 9/9 tests pass.
+## Done (verified in browser)
+- [x] Stage 1: burgundy design, new navigation, homepage, How It Works page, TH/EN switcher (header, home, matching, artist search, footer)
+- [x] Find Your Artist: rule-based artist ranking (tags → type → budget, ties by name), choices kept in the link
+- [x] Choices carried into the commission form (tags, type, budget); reference image + delivery method
+- [x] Direct Artist Search page
+- [x] Customer ↔ artist discussion on each request before acceptance
+
+## Open (later stages, not yet built)
+- [ ] Thai translation of remaining pages (artwork/artist detail, forms, dashboards, sign-in)
+- [ ] "Demo Placeholder" artwork cards and clearly labeled sample data (Stage 5)
+- [ ] Purchase inquiry flow on artwork pages (Stage 4)
+- [ ] Mobile layout pass and final pitch prep (Stage 5)
