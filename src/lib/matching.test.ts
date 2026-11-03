@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { filterArtworks, matchArtworks, type FilterableArtwork } from "./matching";
+import { filterArtworks, matchArtworks, type FilterableArtwork, type MatchableArtwork } from "./matching";
+
+type TestArtwork = FilterableArtwork & MatchableArtwork;
 
 const mk = (
   id: string,
@@ -8,7 +10,7 @@ const mk = (
   tagIds: string[],
   title = id,
   artistName = "Artist",
-): FilterableArtwork => ({
+): TestArtwork => ({
   id,
   price,
   createdAt,
