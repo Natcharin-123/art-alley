@@ -155,35 +155,44 @@ export type Database = {
       }
       commission_requests: {
         Row: {
+          art_type: string | null
           artist_id: string
           budget: number
           created_at: string
           customer_id: string
           deadline: string | null
+          delivery_method: string | null
           description: string
           id: string
+          reference_image_path: string | null
           status: string
           updated_at: string
         }
         Insert: {
+          art_type?: string | null
           artist_id: string
           budget: number
           created_at?: string
           customer_id: string
           deadline?: string | null
+          delivery_method?: string | null
           description: string
           id?: string
+          reference_image_path?: string | null
           status?: string
           updated_at?: string
         }
         Update: {
+          art_type?: string | null
           artist_id?: string
           budget?: number
           created_at?: string
           customer_id?: string
           deadline?: string | null
+          delivery_method?: string | null
           description?: string
           id?: string
+          reference_image_path?: string | null
           status?: string
           updated_at?: string
         }
@@ -257,6 +266,45 @@ export type Database = {
           id?: string
         }
         Relationships: []
+      }
+      request_messages: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          request_id: string
+          sender_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          request_id: string
+          sender_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          request_id?: string
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "request_messages_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "commission_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "request_messages_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       tags: {
         Row: {
