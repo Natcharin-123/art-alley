@@ -4,7 +4,7 @@ import { ImageIcon, Menu, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useSession } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
-import { formatTHB, type Artwork } from "@/lib/marketplace";
+import { formatTHB, type Artwork, type Availability } from "@/lib/marketplace";
 
 function LangSwitch() {
   const { lang, setLang } = useI18n();
@@ -108,7 +108,19 @@ export function TagPill({ name, active }: { name: string; active?: boolean }) {
   return <span className={active ? "tag tag-active" : "tag"}>{name}</span>;
 }
 
+export function DemoBadge() {
+  const { tx } = useI18n();
+  return <span className="rounded-full bg-foreground px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-background">{tx("Demo · fictional", "ตัวอย่าง · สมมติ")}</span>;
+}
+
+export function AvailabilityBadge({ value }: { value: Availability }) {
+  const { tx } = useI18n();
+  const label = value === "available" ? tx("Available", "พร้อมขาย") : value === "reserved" ? tx("Reserved", "จองแล้ว") : tx("Not available", "ไม่พร้อมขาย");
+  return <span className={value === "available" ? "tag tag-active" : "tag"}>{label}</span>;
+}
+
 export function ArtworkCard({ a, imageUrl }: { a: Artwork; imageUrl?: string | undefined }) {
+  const { tagName } = useI18n();
   const kind = a.tags.find((t) => t.category === "medium");
   return (
     <Link to="/artworks/$id" params={{ id: a.id }} className="group block">
@@ -117,9 +129,13 @@ export function ArtworkCard({ a, imageUrl }: { a: Artwork; imageUrl?: string | u
           <img src={imageUrl} alt={a.title} loading="lazy" width={768} height={960}
             className="max-h-full max-w-full object-contain shadow-[0_18px_40px_-18px_color-mix(in_oklab,var(--foreground)_45%,transparent)] transition-transform duration-700 group-hover:scale-[1.04]" />
         ) : (
-          <ImageIcon className="h-10 w-10 text-subtle" aria-hidden />
+          a.isDemo ? <div className="h-2/3 w-1/2 rounded-sm border border-foreground/15 bg-card shadow-sm" aria-hidden /> : <ImageIcon className="h-10 w-10 text-subtle" aria-hidden />
         )}
-        {kind && <span className="absolute left-3 top-3 rounded-full bg-card/90 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider">{kind.name}</span>}
+        <span className="absolute left-3 top-3 flex flex-wrap gap-1.5">
+          {kind && <span className="rounded-full bg-card/90 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider">{tagName(kind)}</span>}
+          {a.isDemo && <DemoBadge />}
+        </span>
+        {a.availability !== "available" && <span className="absolute bottom-3 right-3"><AvailabilityBadge value={a.availability} /></span>}
       </div>
       <p className="eyebrow mt-4">{a.artistName}</p>
       <div className="mt-1 flex items-baseline justify-between gap-3">
@@ -127,7 +143,7 @@ export function ArtworkCard({ a, imageUrl }: { a: Artwork; imageUrl?: string | u
         <p className="shrink-0 text-sm">{formatTHB(a.price)}</p>
       </div>
       {a.tags.length > 0 && (
-        <p className="mt-1.5 truncate text-xs text-muted-foreground">{a.tags.filter((t) => t.category !== "medium").map((t) => t.name).join(" · ")}</p>
+        <p className="mt-1.5 truncate text-xs text-muted-foreground">{a.tags.filter((t) => t.category !== "medium").map((t) => tagName(t)).join(" · ")}</p>
       )}
     </Link>
   );
@@ -150,17 +166,18 @@ export function PlaceholderCard({ kind }: { kind: "traditional" | "digital" }) {
 }
 
 export function EmptyMarketplace({ signedIn }: { signedIn: boolean }) {
+  const { tx } = useI18n();
   return (
     <div className="rounded-2xl border border-dashed border-border p-12 text-center">
       <ImageIcon className="mx-auto h-12 w-12 text-subtle" aria-hidden />
-      <p className="mt-4 font-display text-2xl">Artwork will appear here when artists upload their work.</p>
+      <p className="mt-4 font-display text-2xl">{tx("Artwork will appear here when artists upload their work.", "ผลงานจะแสดงที่นี่เมื่อศิลปินอัปโหลด")}</p>
       <p className="mt-2 text-sm text-muted-foreground">
-        This marketplace starts empty on purpose — every listing is real work uploaded by a registered artist.
+        {tx("Every real listing is uploaded by a registered artist. Demo listings are clearly labeled.", "ทุกรายการจริงอัปโหลดโดยศิลปินที่ลงทะเบียน รายการตัวอย่างมีป้ายกำกับชัดเจน")}
       </p>
       {signedIn ? (
-        <Link to="/upload" className="btn-primary mt-6">Upload your first artwork</Link>
+        <Link to="/upload" className="btn-primary mt-6">{tx("Upload your first artwork", "อัปโหลดผลงานแรก")}</Link>
       ) : (
-        <Link to="/auth" className="btn-primary mt-6">Sign up as an artist</Link>
+        <Link to="/auth" className="btn-primary mt-6">{tx("Sign up as an artist", "สมัครเป็นศิลปิน")}</Link>
       )}
     </div>
   );
