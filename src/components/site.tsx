@@ -120,6 +120,11 @@ export function AvailabilityBadge({ value }: { value: Availability }) {
   return <span className={value === "available" ? "tag tag-active" : "tag"}>{label}</span>;
 }
 
+export function PortfolioLabel() {
+  const { tx } = useI18n();
+  return <span className="rounded-full border border-border px-2.5 py-0.5 text-[11px] uppercase tracking-wider text-muted-foreground">{tx("Portfolio only", "ผลงานในพอร์ต")}</span>;
+}
+
 export function ArtworkCard({ a, imageUrl }: { a: Artwork; imageUrl?: string | undefined }) {
   const { tagName } = useI18n();
   const kind = a.tags.find((t) => t.category === "medium");
@@ -137,12 +142,12 @@ export function ArtworkCard({ a, imageUrl }: { a: Artwork; imageUrl?: string | u
           {a.isDemo && <DemoBadge />}
         </span>
         <HeartButton kind="artwork" id={a.id} className="absolute right-3 top-3" />
-        {a.availability !== "available" && <span className="absolute bottom-3 right-3"><AvailabilityBadge value={a.availability} /></span>}
+        {a.purpose === "for_sale" && a.availability !== "available" && <span className="absolute bottom-3 right-3"><AvailabilityBadge value={a.availability} /></span>}
       </div>
       <p className="eyebrow mt-4">{a.artistName}</p>
       <div className="mt-1 flex items-baseline justify-between gap-3">
         <h3 className="min-w-0 truncate font-display text-xl leading-tight link-underline">{a.title}</h3>
-        <p className="shrink-0 text-sm">{formatTHB(a.price)}</p>
+        <p className="shrink-0 text-sm">{a.purpose === "portfolio" ? <PortfolioLabel /> : formatTHB(a.price)}</p>
       </div>
       {a.tags.length > 0 && (
         <p className="mt-1.5 truncate text-xs text-muted-foreground">{a.tags.filter((t) => t.category !== "medium").map((t) => tagName(t)).join(" · ")}</p>

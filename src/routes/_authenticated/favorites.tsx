@@ -30,7 +30,7 @@ function FavoritesPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("favorites")
-        .select("artwork_id, artworks(id,title,description,price,image_path,status,created_at,artist_id,profiles!artworks_artist_id_fkey(display_name),is_demo,availability,artwork_tags(tags(id,name,name_th,slug,category)))")
+        .select("artwork_id, artworks(id,title,description,price,image_path,status,created_at,artist_id,profiles!artworks_artist_id_fkey(display_name),is_demo,availability,purpose,artwork_tags(tags(id,name,name_th,slug,category)))")
         .eq("user_id", userId)
         .order("created_at", { ascending: false });
       if (error) throw error;
@@ -40,7 +40,7 @@ function FavoritesPage() {
         imagePath: a.image_path, status: a.status, createdAt: a.created_at, artistId: a.artist_id,
         artistName: a.profiles?.display_name || "Unnamed artist",
         tags: (a.artwork_tags ?? []).map((at: any) => at.tags).filter(Boolean).map(mapTag) as Tag[],
-        isDemo: !!a.is_demo, availability: a.availability ?? "available",
+        isDemo: !!a.is_demo, availability: a.availability ?? "available", purpose: a.purpose ?? "for_sale",
       }));
     },
     enabled: !!user,
