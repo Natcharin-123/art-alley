@@ -51,7 +51,7 @@ export interface ArtistProfile {
   isDemo: boolean;
 }
 
-export type RequestStatus = "pending" | "accepted" | "declined" | "cancelled";
+export type RequestStatus = "pending" | "accepted" | "declined" | "cancelled" | "delivered" | "completed";
 
 export interface CommissionRequest {
   id: string;
