@@ -8,3 +8,6 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+- Commission reference images live under `<uid>/references/` in the private `artworks` bucket; storage policies limit reads to the request's customer and artist, and the UI uses 5-minute signed links — never expose them via the public artwork read policy.
+- Demo data is flagged with `is_demo` on profiles/artworks (fixed UUID prefixes d0…/d1…) and must always render a visible demo label; demo artworks have empty `image_path` and show a neutral placeholder.
+- UI strings are bilingual via `useI18n()` (`t(key)` dictionary or inline `tx(en, th)`); Thai is the default language. Tag labels use `tagName()` (DB column `name_th`).
