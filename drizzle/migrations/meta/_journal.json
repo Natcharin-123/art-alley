@@ -29,6 +29,13 @@
       "when": 1793693049201,
       "tag": "0003_inquiry_status_only_update",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1793695698992,
+      "tag": "0004_favorite_artists_completion_reviews",
+      "breakpoints": true
     }
   ]
 }
