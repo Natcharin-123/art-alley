@@ -206,6 +206,11 @@ export type Database = {
           delivery_method: string | null
           description: string
           id: string
+          quote_agreed_at: string | null
+          quote_deadline: string | null
+          quote_price: number | null
+          quote_proposed_at: string | null
+          quote_status: string
           reference_image_path: string | null
           status: string
           updated_at: string
@@ -220,6 +225,11 @@ export type Database = {
           delivery_method?: string | null
           description: string
           id?: string
+          quote_agreed_at?: string | null
+          quote_deadline?: string | null
+          quote_price?: number | null
+          quote_proposed_at?: string | null
+          quote_status?: string
           reference_image_path?: string | null
           status?: string
           updated_at?: string
@@ -234,6 +244,11 @@ export type Database = {
           delivery_method?: string | null
           description?: string
           id?: string
+          quote_agreed_at?: string | null
+          quote_deadline?: string | null
+          quote_price?: number | null
+          quote_proposed_at?: string | null
+          quote_status?: string
           reference_image_path?: string | null
           status?: string
           updated_at?: string

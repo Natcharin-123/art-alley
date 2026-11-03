@@ -50,6 +50,13 @@
       "when": 1793696279193,
       "tag": "0006_artist_settings_artwork_purpose",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1793697384360,
+      "tag": "0007_lock_request_details_and_quotes",
+      "breakpoints": true
     }
   ]
 }
