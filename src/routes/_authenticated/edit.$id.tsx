@@ -78,7 +78,7 @@ function EditPage() {
   const save = async () => {
     if (!user) { toast.error(tx("Please sign in again", "กรุณาเข้าสู่ระบบอีกครั้ง")); return; }
     if (!title.trim()) { toast.error(tx("A title is required", "กรุณากรอกชื่อผลงาน")); return; }
-    const priceNum = purpose === "portfolio" ? 0 : Number(price);
+    const priceNum = purpose === "portfolio" ? (Number(price) || 0) : Number(price);
     if (purpose === "for_sale" && price.trim() === "" || isNaN(priceNum) || priceNum < 0) { toast.error(tx("Enter a valid price in THB", "กรุณากรอกราคาเป็นบาทให้ถูกต้อง")); return; }
     if (tagIds.length === 0) { toast.error(tx("Select at least one tag", "กรุณาเลือกแท็กอย่างน้อยหนึ่งแท็ก")); return; }
 

@@ -8,7 +8,7 @@ import { RequestThread } from "@/components/request-thread";
 import { InquiryList } from "@/components/inquiries";
 import { useSession } from "@/lib/auth";
 import {
-  fetchArtistProfile, fetchIncomingRequests, fetchMyArtworks, formatTHB, type CommissionRequest,
+  fetchArtistProfile, fetchTags, fetchIncomingRequests, fetchMyArtworks, formatTHB, type CommissionRequest,
 } from "@/lib/marketplace";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -66,6 +66,9 @@ function DashboardPage() {
   const [commissionOpen, setCommissionOpen] = useState(false);
   const [commissionMin, setCommissionMin] = useState("");
   const [saving, setSaving] = useState(false);
+  const [artTypes, setArtTypes] = useState<("traditional" | "digital")[]>([]);
+  const [prefTags, setPrefTags] = useState<string[]>([]);
+  const tagsQ = useQuery({ queryKey: ["tags"], queryFn: fetchTags });
 
   useEffect(() => {
     if (nameQ.data !== undefined && displayName === "") setDisplayName(nameQ.data);
@@ -78,6 +81,8 @@ function DashboardPage() {
       setCity(p.city ?? "");
       setCommissionOpen(p.commissionOpen);
       setCommissionMin(p.commissionMin === null ? "" : String(p.commissionMin));
+      setArtTypes(p.artTypes);
+      setPrefTags(p.tags.map((x) => x.id));
     }
   }, [profileQ.data]);
 
@@ -94,9 +99,16 @@ function DashboardPage() {
       city: city.trim() || null,
       commission_open: commissionOpen,
       commission_min: min,
+      art_types: artTypes,
     });
+    let tagErr = null;
+    if (!profileErr) {
+      const del = await supabase.from("artist_profile_tags").delete().eq("artist_id", userId);
+      tagErr = del.error;
+      if (!tagErr && prefTags.length) tagErr = (await supabase.from("artist_profile_tags").insert(prefTags.map((tag_id) => ({ artist_id: userId, tag_id })))).error;
+    }
     setSaving(false);
-    if (nameErr || profileErr) { toast.error(tx("Could not save profile", "บันทึกโปรไฟล์ไม่สำเร็จ")); return; }
+    if (nameErr || profileErr || tagErr) { toast.error(tx("Could not save profile", "บันทึกโปรไฟล์ไม่สำเร็จ")); return; }
     toast.success(tx("Profile saved", "บันทึกโปรไฟล์แล้ว"));
     queryClient.invalidateQueries({ queryKey: ["artist", userId] });
     queryClient.invalidateQueries({ queryKey: ["profile-name", userId] });
@@ -133,13 +145,13 @@ function DashboardPage() {
   return (
     <main className="mx-auto max-w-5xl px-4 py-10 space-y-14 sm:px-5">
       <section>
-        <h1 className="font-display text-4xl">{tx("Artist dashboard", "แดชบอร์ดศิลปิน")}</h1>
+        <h1 className="font-display text-4xl">{hasProfile || profileQ.isLoading ? tx("Artist dashboard", "แดชบอร์ดศิลปิน") : tx("Become an Artist", "เป็นศิลปิน")}</h1>
         <p className="mt-2 text-muted-foreground">{tx("Your public profile, listings, purchase inquiries and commission requests.", "โปรไฟล์สาธารณะ รายการผลงาน คำถามการซื้อ และคำขอจ้างงานของคุณ")}</p>
 
         <form onSubmit={saveProfile} className="mt-8 max-w-xl space-y-5 rounded-2xl border border-border bg-card p-5 sm:p-6">
           <h2 className="font-display text-2xl">{tx("Artist profile", "โปรไฟล์ศิลปิน")}</h2>
           {!hasProfile && !profileQ.isLoading && (
-            <p className="text-sm rounded-md bg-secondary p-3">{tx("Create your artist profile so customers can learn about you and request commissions.", "สร้างโปรไฟล์ศิลปินเพื่อให้ลูกค้ารู้จักคุณและส่งคำขอจ้างงานได้")}</p>
+            <p className="text-sm rounded-md bg-secondary p-3">{tx("Use this same account to sell. Your favorites, requests and inquiries as a customer stay exactly as they are.", "ใช้บัญชีเดิมนี้เพื่อขายผลงานได้เลย รายการโปรด คำขอ และคำถามการซื้อในฐานะลูกค้ายังอยู่ครบ")}</p>
           )}
           <div>
             <label className="label" htmlFor="dn">{tx("Display name *", "ชื่อที่แสดง *")}</label>
@@ -153,23 +165,48 @@ function DashboardPage() {
             <label className="label" htmlFor="city">{tx("City", "เมือง")}</label>
             <input id="city" className="field" maxLength={100} value={city} onChange={(e) => setCity(e.target.value)} />
           </div>
+          <div>
+            <p className="label">{tx("Artwork types I make", "ประเภทงานที่ทำ")}</p>
+            <div className="flex flex-wrap gap-2">
+              {(["traditional", "digital"] as const).map((k) => (
+                <button key={k} type="button" aria-pressed={artTypes.includes(k)} className={artTypes.includes(k) ? "tag tag-active" : "tag"}
+                  onClick={() => setArtTypes((p) => (p.includes(k) ? p.filter((x) => x !== k) : [...p, k]))}>
+                  {k === "traditional" ? tx("Traditional", "แบบดั้งเดิม") : tx("Digital", "ดิจิทัล")}
+                </button>
+              ))}
+            </div>
+          </div>
+          {(["style", "type"] as const).map((c) => (
+            <div key={c}>
+              <p className="label">{c === "style" ? tx("Styles I work in", "สไตล์ที่ทำ") : tx("Subjects I accept", "หัวข้อที่รับ")}</p>
+              <div className="flex flex-wrap gap-1.5">
+                {(tagsQ.data ?? []).filter((x) => x.category === c).map((x) => (
+                  <button key={x.id} type="button" aria-pressed={prefTags.includes(x.id)} className={prefTags.includes(x.id) ? "tag tag-active" : "tag"}
+                    onClick={() => setPrefTags((p) => (p.includes(x.id) ? p.filter((y) => y !== x.id) : [...p, x.id]))}>{tagName(x)}</button>
+                ))}
+              </div>
+            </div>
+          ))}
+          <p className="text-xs text-muted-foreground">{tx("Find Your Artist uses these types, tags and your starting price for rule-based matching.", "ค้นหาศิลปินของคุณใช้ประเภท แท็ก และราคาเริ่มต้นเหล่านี้ในการจับคู่ตามกฎ")}</p>
           <div className="flex items-center gap-3">
             <input id="co" type="checkbox" className="h-4 w-4" checked={commissionOpen} onChange={(e) => setCommissionOpen(e.target.checked)} />
             <label htmlFor="co" className="text-sm">{tx("I am open for commission requests", "ฉันเปิดรับงานจ้าง")}</label>
           </div>
           {commissionOpen && (
             <div>
-              <label className="label" htmlFor="cm">{tx("Minimum commission (THB)", "ราคาจ้างขั้นต่ำ (บาท)")}</label>
+              <label className="label" htmlFor="cm">{tx("Starting commission price (THB)", "ราคาจ้างเริ่มต้น (บาท)")}</label>
               <input id="cm" type="number" min={0} className="field" value={commissionMin} onChange={(e) => setCommissionMin(e.target.value)} />
+              <p className="mt-1 text-xs text-muted-foreground">{tx("Shown as “from” on your profile. The final quote is agreed with each customer before you accept.", "แสดงเป็น “เริ่มต้น” ในโปรไฟล์ ราคาสุดท้ายตกลงกับลูกค้าแต่ละรายก่อนรับงาน")}</p>
             </div>
           )}
-          <button type="submit" className="btn-primary" disabled={saving}>{saving ? tx("Saving…", "กำลังบันทึก…") : tx("Save profile", "บันทึกโปรไฟล์")}</button>
+          <button type="submit" className="btn-primary" disabled={saving}>{saving ? tx("Saving…", "กำลังบันทึก…") : hasProfile ? tx("Save profile", "บันทึกโปรไฟล์") : tx("Create artist profile", "สร้างโปรไฟล์ศิลปิน")}</button>
           {hasProfile && (
             <Link to="/artists/$id" params={{ id: userId }} className="ml-4 text-sm underline">{tx("View public profile", "ดูโปรไฟล์สาธารณะ")}</Link>
           )}
         </form>
       </section>
 
+      {hasProfile && (<>
       <section>
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-display text-2xl">{tx("Your listings", "รายการผลงานของคุณ")}</h2>
@@ -244,6 +281,7 @@ function DashboardPage() {
       </section>
 
       <InquiryList role="artist" userId={userId} />
+      </>)}
     </main>
   );
 }

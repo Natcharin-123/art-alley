@@ -24,8 +24,10 @@ function LangSwitch() {
 export function SiteHeader() {
   const { user, loading } = useSession();
   const navigate = useNavigate();
-  const { t } = useI18n();
+  const { t, tx } = useI18n();
   const [open, setOpen] = useState(false);
+  const artistQ = useQuery({ queryKey: ["artist", user?.id ?? ""], queryFn: () => fetchArtistProfile(user!.id), enabled: !!user });
+  const isArtist = !!artistQ.data;
   const nav = "text-sm text-muted-foreground hover:text-foreground transition-colors";
   const act = { className: "!text-foreground" };
 
@@ -47,7 +49,7 @@ export function SiteHeader() {
     <>
       <Link to="/favorites" className={nav} activeProps={act} onClick={() => setOpen(false)}>{t("nav.favorites")}</Link>
       <Link to="/requests" className={nav} activeProps={act} onClick={() => setOpen(false)}>{t("nav.requests")}</Link>
-      <Link to="/dashboard" className={nav} activeProps={act} onClick={() => setOpen(false)}>{t("nav.studio")}</Link>
+      <Link to="/dashboard" className={nav} activeProps={act} onClick={() => setOpen(false)}>{isArtist ? t("nav.studio") : tx("Become an Artist", "เป็นศิลปิน")}</Link>
       <button type="button" onClick={signOut} className={`${nav} text-left`}>{t("nav.logout")}</button>
     </>
   ) : (
