@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/i18n";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -7,7 +8,6 @@ import { RequestThread } from "@/components/request-thread";
 import { InquiryList } from "@/components/inquiries";
 import { useSession } from "@/lib/auth";
 import {
-import { useI18n } from "@/lib/i18n";
   fetchArtistProfile, fetchIncomingRequests, fetchMyArtworks, formatTHB, type CommissionRequest,
 } from "@/lib/marketplace";
 
