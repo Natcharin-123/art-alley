@@ -62,9 +62,9 @@ function Index() {
   const badRange = num(min) !== null && num(max) !== null && num(min)! > num(max)!;
 
   return (
-    <main className="mx-auto max-w-6xl px-5 py-10">
+    <main className="mx-auto max-w-7xl px-5 py-14 lg:px-8">
       <section className="mb-10 max-w-2xl">
-        <h1 className="font-display text-4xl md:text-5xl leading-tight">Discover art by Thai artists</h1>
+        <h1 className="font-display text-[clamp(3rem,6vw,5rem)] leading-[0.95] tracking-tight">Discover art by Thai artists</h1>
         <p className="mt-3 text-muted-foreground">
           Every listing is real work uploaded by its artist. Search, or filter by style, medium, type and budget.
         </p>
@@ -126,7 +126,7 @@ function Index() {
               </select>
             </div>
             {results.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-border p-10 text-center">
+              <div className="rounded-2xl border border-dashed border-border p-10 text-center">
                 <p className="font-display text-xl">No artworks match these filters</p>
                 <p className="mt-2 text-sm text-muted-foreground">Try removing a tag or widening the budget.</p>
                 <button onClick={reset} className="btn-primary mt-5">Reset filters</button>

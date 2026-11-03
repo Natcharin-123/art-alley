@@ -19,7 +19,7 @@ function About() {
   const { t } = useI18n();
   return (
     <main className="mx-auto max-w-3xl px-5 py-14">
-      <h1 className="font-display text-4xl md:text-5xl">{t("home.how")}</h1>
+      <h1 className="font-display text-[clamp(3rem,6vw,5rem)] leading-[0.95] tracking-tight">{t("home.how")}</h1>
       <p className="mt-4 text-muted-foreground">{t("home.tagline")}</p>
       <ol className="mt-10 space-y-6">
         {(["home.step1", "home.step2", "home.step3", "home.step4"] as const).map((k, i) => (
@@ -29,7 +29,7 @@ function About() {
           </li>
         ))}
       </ol>
-      <div className="mt-10 rounded-lg border border-border bg-card p-6 text-sm text-muted-foreground space-y-2">
+      <div className="mt-10 rounded-2xl border border-border bg-card p-6 text-sm text-muted-foreground space-y-2">
         <p>{t("match.sub")}</p>
         <p>{t("banner")}</p>
       </div>
