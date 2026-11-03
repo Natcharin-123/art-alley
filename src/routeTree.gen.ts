@@ -11,7 +11,9 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AboutRouteImport } from './routes/about'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as ExploreRouteImport } from './routes/explore'
 import { Route as MatchRouteImport } from './routes/match'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedCommissionRouteImport } from './routes/_authenticated/commission'
@@ -19,6 +21,7 @@ import { Route as AuthenticatedDashboardRouteImport } from './routes/_authentica
 import { Route as AuthenticatedFavoritesRouteImport } from './routes/_authenticated/favorites'
 import { Route as AuthenticatedRequestsRouteImport } from './routes/_authenticated/requests'
 import { Route as AuthenticatedUploadRouteImport } from './routes/_authenticated/upload'
+import { Route as ArtistsIndexRouteImport } from './routes/artists.index'
 import { Route as ArtistsIdRouteImport } from './routes/artists.$id'
 import { Route as ArtworksIdRouteImport } from './routes/artworks.$id'
 import { Route as AuthenticatedEditIdRouteImport } from './routes/_authenticated/edit.$id'
@@ -32,9 +35,19 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AboutRoute = AboutRouteImport.update({
+  id: '/about',
+  path: '/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExploreRoute = ExploreRouteImport.update({
+  id: '/explore',
+  path: '/explore',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MatchRoute = MatchRouteImport.update({
@@ -72,6 +85,11 @@ const AuthenticatedUploadRoute = AuthenticatedUploadRouteImport.update({
   path: '/upload',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ArtistsIndexRoute = ArtistsIndexRouteImport.update({
+  id: '/artists/',
+  path: '/artists/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ArtistsIdRoute = ArtistsIdRouteImport.update({
   id: '/artists/$id',
   path: '/artists/$id',
@@ -90,7 +108,9 @@ const AuthenticatedEditIdRoute = AuthenticatedEditIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
+  '/explore': typeof ExploreRoute
   '/match': typeof MatchRoute
   '/reset-password': typeof ResetPasswordRoute
   '/commission': typeof AuthenticatedCommissionRoute
@@ -100,11 +120,14 @@ export interface FileRoutesByFullPath {
   '/upload': typeof AuthenticatedUploadRoute
   '/artists/$id': typeof ArtistsIdRoute
   '/artworks/$id': typeof ArtworksIdRoute
+  '/artists/': typeof ArtistsIndexRoute
   '/edit/$id': typeof AuthenticatedEditIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
+  '/explore': typeof ExploreRoute
   '/match': typeof MatchRoute
   '/reset-password': typeof ResetPasswordRoute
   '/commission': typeof AuthenticatedCommissionRoute
@@ -114,13 +137,16 @@ export interface FileRoutesByTo {
   '/upload': typeof AuthenticatedUploadRoute
   '/artists/$id': typeof ArtistsIdRoute
   '/artworks/$id': typeof ArtworksIdRoute
+  '/artists': typeof ArtistsIndexRoute
   '/edit/$id': typeof AuthenticatedEditIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
+  '/explore': typeof ExploreRoute
   '/match': typeof MatchRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/commission': typeof AuthenticatedCommissionRoute
@@ -130,13 +156,16 @@ export interface FileRoutesById {
   '/_authenticated/upload': typeof AuthenticatedUploadRoute
   '/artists/$id': typeof ArtistsIdRoute
   '/artworks/$id': typeof ArtworksIdRoute
+  '/artists/': typeof ArtistsIndexRoute
   '/_authenticated/edit/$id': typeof AuthenticatedEditIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/about'
     | '/auth'
+    | '/explore'
     | '/match'
     | '/reset-password'
     | '/commission'
@@ -146,11 +175,14 @@ export interface FileRouteTypes {
     | '/upload'
     | '/artists/$id'
     | '/artworks/$id'
+    | '/artists/'
     | '/edit/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/about'
     | '/auth'
+    | '/explore'
     | '/match'
     | '/reset-password'
     | '/commission'
@@ -160,12 +192,15 @@ export interface FileRouteTypes {
     | '/upload'
     | '/artists/$id'
     | '/artworks/$id'
+    | '/artists'
     | '/edit/$id'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
+    | '/about'
     | '/auth'
+    | '/explore'
     | '/match'
     | '/reset-password'
     | '/_authenticated/commission'
@@ -175,17 +210,21 @@ export interface FileRouteTypes {
     | '/_authenticated/upload'
     | '/artists/$id'
     | '/artworks/$id'
+    | '/artists/'
     | '/_authenticated/edit/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AboutRoute: typeof AboutRoute
   AuthRoute: typeof AuthRoute
+  ExploreRoute: typeof ExploreRoute
   MatchRoute: typeof MatchRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ArtistsIdRoute: typeof ArtistsIdRoute
   ArtworksIdRoute: typeof ArtworksIdRoute
+  ArtistsIndexRoute: typeof ArtistsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -204,11 +243,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/about': {
+      id: '/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof AboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth': {
       id: '/auth'
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/explore': {
+      id: '/explore'
+      path: '/explore'
+      fullPath: '/explore'
+      preLoaderRoute: typeof ExploreRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/match': {
@@ -260,6 +313,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedUploadRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/artists/': {
+      id: '/artists/'
+      path: '/artists'
+      fullPath: '/artists/'
+      preLoaderRoute: typeof ArtistsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/artists/$id': {
       id: '/artists/$id'
       path: '/artists/$id'
@@ -308,11 +368,14 @@ const AuthenticatedRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AboutRoute: AboutRoute,
   AuthRoute: AuthRoute,
+  ExploreRoute: ExploreRoute,
   MatchRoute: MatchRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ArtistsIdRoute: ArtistsIdRoute,
   ArtworksIdRoute: ArtworksIdRoute,
+  ArtistsIndexRoute: ArtistsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { RequestThread } from "@/components/request-thread";
 import { useSession } from "@/lib/auth";
 import {
   fetchArtistProfile, fetchIncomingRequests, fetchMyArtworks, formatTHB, type CommissionRequest,
@@ -208,6 +209,7 @@ function DashboardPage() {
                 {r.tags.length > 0 && (
                   <p className="mt-1 text-xs text-muted-foreground">Tags: {r.tags.map((t) => t.name).join(", ")}</p>
                 )}
+                <RequestThread request={r} userId={userId} />
                 {r.status === "pending" && (
                   <div className="mt-4 flex gap-2">
                     <button type="button" onClick={() => respond(r, "accepted")} className="btn-primary !px-4 !py-1.5">Accept</button>

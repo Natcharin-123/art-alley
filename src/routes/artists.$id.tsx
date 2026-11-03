@@ -4,8 +4,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { fetchArtistProfile, formatTHB, signedUrlMap, type Artwork } from "@/lib/marketplace";
 import { ArtworkCard, TagPill } from "@/components/site";
 import { useSession } from "@/lib/auth";
+import { parseMatchSearch } from "@/lib/match-search";
 
 export const Route = createFileRoute("/artists/$id")({
+  validateSearch: parseMatchSearch,
   head: () => ({
     meta: [
       { title: "Artist Profile — Online Art Marketplace" },
@@ -20,6 +22,7 @@ export const Route = createFileRoute("/artists/$id")({
 function ArtistPage() {
   const { id } = Route.useParams();
   const { user } = useSession();
+  const carry = Route.useSearch();
 
   const profileQ = useQuery({ queryKey: ["artist", id], queryFn: () => fetchArtistProfile(id) });
   const nameQ = useQuery({
@@ -76,7 +79,7 @@ function ArtistPage() {
               <span className="tag tag-active">Open for commissions</span>
               {profile.commissionMin !== null && <span className="text-sm text-muted-foreground">from {formatTHB(profile.commissionMin)}</span>}
               {user?.id !== id && (
-                <Link to="/commission" search={{ artist: id }} className="btn-primary">Request a commission</Link>
+                <Link to="/commission" search={{ artist: id, tags: carry.tags, type: carry.type, budget: carry.max ?? carry.min }} className="btn-primary">Request a commission</Link>
               )}
             </>
           ) : (

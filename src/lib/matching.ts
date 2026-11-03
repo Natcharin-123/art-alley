@@ -71,3 +71,64 @@ export function filterArtworks<T extends FilterableArtwork>(artworks: T[], f: Ar
     return true;
   });
 }
+
+// ---------------- Artist matching (Find Your Artist) ----------------
+
+export type ArtType = "traditional" | "digital";
+
+export interface MatchableArtist {
+  id: string;
+  name: string;
+  /** Union of predefined tag ids the artist works with. */
+  tagIds: string[];
+  /** Art types the artist offers (derived from their listings). */
+  artTypes: ArtType[];
+  /** Starting commission price in THB, or null if unknown. */
+  startingPrice: number | null;
+}
+
+export interface ArtistCriteria {
+  tagIds: string[];
+  artType: ArtType | null;
+  budgetMin: number | null;
+  budgetMax: number | null;
+}
+
+export interface ArtistMatch<T extends MatchableArtist> {
+  artist: T;
+  matchedTagIds: string[];
+  matchedCount: number;
+  totalSelected: number;
+  typeMatches: boolean;
+  withinBudget: boolean;
+}
+
+/**
+ * Deterministic, rule-based artist matching. No AI / ML.
+ * 1. If an art type is chosen, keep only artists offering it.
+ * 2. If a maximum budget is set, keep only artists whose starting price is known and <= max.
+ *    (A minimum only expresses willingness to spend more, so it never excludes an artist.)
+ * 3. If tags are chosen, keep only artists matching at least one.
+ * 4. Rank by matching tag count (desc), then artist name (A–Z), then id.
+ */
+export function matchArtists<T extends MatchableArtist>(artists: T[], c: ArtistCriteria): ArtistMatch<T>[] {
+  return artists
+    .map((a) => {
+      const matchedTagIds = a.tagIds.filter((t) => c.tagIds.includes(t));
+      return {
+        artist: a,
+        matchedTagIds,
+        matchedCount: matchedTagIds.length,
+        totalSelected: c.tagIds.length,
+        typeMatches: c.artType === null || a.artTypes.includes(c.artType),
+        withinBudget: c.budgetMax === null || (a.startingPrice !== null && a.startingPrice <= c.budgetMax),
+      };
+    })
+    .filter((m) => m.typeMatches && m.withinBudget && (c.tagIds.length === 0 || m.matchedCount > 0))
+    .sort(
+      (x, y) =>
+        y.matchedCount - x.matchedCount ||
+        x.artist.name.localeCompare(y.artist.name) ||
+        x.artist.id.localeCompare(y.artist.id),
+    );
+}

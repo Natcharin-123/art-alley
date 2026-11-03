@@ -5,12 +5,17 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useSession } from "@/lib/auth";
+import { parseMatchSearch, posNum } from "@/lib/match-search";
+import type { DeliveryMethod } from "@/lib/marketplace";
 import { fetchArtistProfile, fetchTags, formatTHB } from "@/lib/marketplace";
 
 export const Route = createFileRoute("/_authenticated/commission")({
-  validateSearch: (s: Record<string, unknown>): { artist?: string | undefined } => ({
-    artist: typeof s["artist"] === "string" ? s["artist"] : undefined,
-  }),
+  validateSearch: (s: Record<string, unknown>): {
+    artist?: string | undefined; tags?: string[] | undefined; type?: "traditional" | "digital" | undefined; budget?: number | undefined;
+  } => {
+    const m = parseMatchSearch(s);
+    return { artist: typeof s["artist"] === "string" ? s["artist"] : undefined, tags: m.tags, type: m.type, budget: posNum(s["budget"]) };
+  },
   head: () => ({
     meta: [
       { title: "Commission Request — Online Art Marketplace" },
@@ -27,7 +32,7 @@ const schema = z.object({
 });
 
 function CommissionPage() {
-  const { artist: artistId } = Route.useSearch();
+  const { artist: artistId, tags: carriedTags, type: carriedType, budget: carriedBudget } = Route.useSearch();
   const { user } = useSession();
   const navigate = useNavigate();
 
@@ -39,9 +44,12 @@ function CommissionPage() {
   const tagsQ = useQuery({ queryKey: ["tags"], queryFn: fetchTags });
 
   const [description, setDescription] = useState("");
-  const [budget, setBudget] = useState("");
+  const [budget, setBudget] = useState(carriedBudget !== undefined ? String(carriedBudget) : "");
+  const [artType, setArtType] = useState<"" | "traditional" | "digital">(carriedType ?? "");
+  const [delivery, setDelivery] = useState<DeliveryMethod>(carriedType === "traditional" ? "physical_shipping" : "digital_file");
+  const [refFile, setRefFile] = useState<File | null>(null);
   const [deadline, setDeadline] = useState("");
-  const [tagIds, setTagIds] = useState<string[]>([]);
+  const [tagIds, setTagIds] = useState<string[]>(carriedTags ?? []);
   const [errors, setErrors] = useState<{ description?: string; budget?: string }>({});
   const [busy, setBusy] = useState(false);
 
@@ -49,8 +57,8 @@ function CommissionPage() {
     return (
       <main className="mx-auto max-w-xl px-5 py-16 text-center">
         <h1 className="font-display text-3xl">Choose an artist first</h1>
-        <p className="mt-3 text-muted-foreground">Open an artist's profile and use “Request a commission”.</p>
-        <Link to="/" className="btn-primary mt-6 inline-flex">Browse artwork</Link>
+        <p className="mt-3 text-muted-foreground">Use Find Your Artist or Artist Search to pick who you'd like to work with.</p>
+        <Link to="/match" className="btn-primary mt-6 inline-flex">Find your artist</Link>
       </main>
     );
   }
@@ -72,8 +80,19 @@ function CommissionPage() {
       return;
     }
     setErrors({});
+    if (refFile && (!refFile.type.startsWith("image/") || refFile.size > 5 * 1024 * 1024)) {
+      toast.error("Reference must be an image under 5 MB"); return;
+    }
     setBusy(true);
     try {
+      let reference_image_path: string | null = null;
+      if (refFile) {
+        const ext = refFile.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+        const path = `${user!.id}/references/${crypto.randomUUID()}.${ext}`;
+        const { error: upErr } = await supabase.storage.from("artworks").upload(path, refFile, { contentType: refFile.type });
+        if (upErr) throw upErr;
+        reference_image_path = path;
+      }
       const { data: row, error: insErr } = await supabase
         .from("commission_requests")
         .insert({
@@ -82,6 +101,9 @@ function CommissionPage() {
           description: check.data.description,
           budget: check.data.budget,
           deadline: check.data.deadline || null,
+          art_type: artType || null,
+          delivery_method: delivery,
+          reference_image_path,
         })
         .select("id")
         .single();
@@ -131,12 +153,34 @@ function CommissionPage() {
           )}
         </div>
         <div>
+          <p className="label">Artwork type</p>
+          <div className="flex gap-1.5" role="group">
+            {(["traditional", "digital"] as const).map((v) => (
+              <button key={v} type="button" aria-pressed={artType === v} onClick={() => setArtType(artType === v ? "" : v)} className={artType === v ? "tag tag-active" : "tag"}>
+                {v === "digital" ? "Digital" : "Traditional"}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <label className="label" htmlFor="delivery">Preferred delivery method *</label>
+          <select id="delivery" className="field" value={delivery} onChange={(e) => setDelivery(e.target.value as DeliveryMethod)}>
+            <option value="digital_file">Digital file</option>
+            <option value="physical_shipping">Physical shipping</option>
+            <option value="pickup">Pickup in person</option>
+          </select>
+        </div>
+        <div>
+          <label className="label" htmlFor="ref">Reference image (optional, max 5 MB)</label>
+          <input id="ref" type="file" accept="image/*" className="field" onChange={(e) => setRefFile(e.target.files?.[0] ?? null)} />
+        </div>
+        <div>
           <label className="label" htmlFor="deadline">Deadline (optional)</label>
           <input id="deadline" type="date" className="field" value={deadline} onChange={(e) => setDeadline(e.target.value)} />
         </div>
         <div className="space-y-4">
-          <p className="label">Desired tags (optional)</p>
-          {(["style", "type", "medium"] as const).map((c) => (
+          <p className="label">Selected tags (from your match — edit if needed)</p>
+          {(["style", "type"] as const).map((c) => (
             <div key={c}>
               <p className="mb-1 text-xs capitalize text-muted-foreground">{c}</p>
               <div className="flex flex-wrap gap-1.5">
@@ -149,7 +193,7 @@ function CommissionPage() {
         </div>
         <button type="submit" className="btn-primary w-full" disabled={busy}>{busy ? "Sending…" : "Send request"}</button>
         <p className="text-center text-xs text-muted-foreground">
-          The artist will accept or decline your request. No payment is taken on this demo site.
+          After sending, you and the artist can discuss details on your requests page before they accept or decline. No payment is taken on this demo site.
         </p>
       </form>
     </main>
