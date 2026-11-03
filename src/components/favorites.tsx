@@ -44,10 +44,10 @@ export function HeartButton({ kind, id, className = "", withLabel = false }: { k
       navigate({ to: "/auth", search: { redirect: window.location.pathname } });
       return;
     }
-    const table = kind === "artwork" ? "favorites" : "favorite_artists";
-    const col = kind === "artwork" ? "artwork_id" : "artist_id";
     const { error } = saved
-      ? await supabase.from(table).delete().eq("user_id", user.id).eq(col, id)
+      ? kind === "artwork"
+        ? await supabase.from("favorites").delete().eq("user_id", user.id).eq("artwork_id", id)
+        : await supabase.from("favorite_artists").delete().eq("user_id", user.id).eq("artist_id", id)
       : kind === "artwork"
         ? await supabase.from("favorites").upsert({ user_id: user.id, artwork_id: id }, { ignoreDuplicates: true })
         : await supabase.from("favorite_artists").upsert({ user_id: user.id, artist_id: id }, { ignoreDuplicates: true });
