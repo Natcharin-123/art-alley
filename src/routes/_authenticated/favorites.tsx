@@ -6,6 +6,8 @@ import { useSession } from "@/lib/auth";
 import { mapTag, signedUrlMap, type Artwork, type Tag } from "@/lib/marketplace";
 import { ArtworkCard } from "@/components/site";
 import { useI18n } from "@/lib/i18n";
+import { Link } from "@tanstack/react-router";
+import { HeartButton } from "@/components/favorites";
 
 export const Route = createFileRoute("/_authenticated/favorites")({
   head: () => ({
@@ -44,6 +46,20 @@ function FavoritesPage() {
     enabled: !!user,
   });
 
+  const artistsQ = useQuery({
+    queryKey: ["favorite-artists", userId],
+    enabled: !!user,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("favorite_artists")
+        .select("artist_id, profiles!favorite_artists_artist_id_fkey(display_name,is_demo)")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      return (data ?? []).map((r: any) => ({ id: r.artist_id as string, name: (r.profiles?.display_name as string) || "Unnamed artist", isDemo: !!r.profiles?.is_demo }));
+    },
+  });
   const favs = favsQ.data ?? [];
   const paths = favs.map((a) => a.imagePath);
   const urlsQ = useQuery({ queryKey: ["signed-urls", paths], queryFn: () => signedUrlMap(paths), enabled: paths.length > 0 });
@@ -54,15 +70,30 @@ function FavoritesPage() {
     const { error } = await supabase.from("favorites").delete().eq("user_id", userId).eq("artwork_id", artworkId);
     if (error) { toast.error(tx("Could not remove favorite", "ลบรายการโปรดไม่สำเร็จ")); return; }
     queryClient.invalidateQueries({ queryKey: ["favorites", userId] });
+    queryClient.invalidateQueries({ queryKey: ["fav-ids", "artwork", userId] });
   };
 
   return (
     <main className="mx-auto max-w-6xl px-5 py-10">
-      <h1 className="font-display text-4xl">{tx("Your favorites", "รายการโปรดของคุณ")}</h1>
+      <h1 className="font-display text-4xl">{tx("My Favorites", "รายการโปรดของฉัน")}</h1>
+      <h2 className="mt-10 font-display text-2xl">{tx("Saved artists", "ศิลปินที่บันทึกไว้")}</h2>
+      {(artistsQ.data ?? []).length === 0 ? (
+        <p className="mt-3 text-muted-foreground">{tx("No saved artists yet. Tap the heart on an artist profile.", "ยังไม่มีศิลปินที่บันทึกไว้ กดรูปหัวใจในหน้าโปรไฟล์ศิลปิน")}</p>
+      ) : (
+        <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {(artistsQ.data ?? []).map((a) => (
+            <li key={a.id} className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-4">
+              <Link to="/artists/$id" params={{ id: a.id }} className="font-display text-xl link-underline">{a.name}</Link>
+              <HeartButton kind="artist" id={a.id} />
+            </li>
+          ))}
+        </ul>
+      )}
+      <h2 className="mt-12 font-display text-2xl">{tx("Saved artworks", "ผลงานที่บันทึกไว้")}</h2>
       {favsQ.isLoading ? (
         <p className="mt-6 text-muted-foreground">{tx("Loading…", "กำลังโหลด…")}</p>
       ) : favs.length === 0 ? (
-        <p className="mt-6 text-muted-foreground">{tx("Nothing saved yet. Open an artwork and choose “Save to favorites”.", "ยังไม่มีรายการ เปิดผลงานแล้วกด “บันทึกเป็นรายการโปรด”")}</p>
+        <p className="mt-3 text-muted-foreground">{tx("No saved artworks yet. Tap the heart on any artwork.", "ยังไม่มีผลงานที่บันทึกไว้ กดรูปหัวใจบนผลงาน")}</p>
       ) : (
         <div className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
           {favs.map((a) => (
