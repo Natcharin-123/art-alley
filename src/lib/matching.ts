@@ -1,57 +1,73 @@
 // Deterministic, rule-based tag matching. No AI / ML involved.
-import type { Artist, Artwork, ArtworkType, StyleTag } from "./data";
+
+export interface MatchableArtwork {
+  id: string;
+  price: number;
+  createdAt: string;
+  tagIds: string[];
+}
+
+export interface ArtworkMatch<T extends MatchableArtwork> {
+  item: T;
+  matchedTagIds: string[];
+  matchedCount: number;
+  totalSelected: number;
+}
+
+/**
+ * Rule-based matching:
+ * 1. Drop artworks above the maximum budget (when one is set).
+ * 2. Score = number of selected tags the artwork carries.
+ * 3. With no tags selected, everything eligible is returned unranked.
+ * 4. Order: more matching tags first, then most recently published.
+ */
+export function matchArtworks<T extends MatchableArtwork>(
+  items: T[],
+  selectedTagIds: string[],
+  maxBudget: number | null,
+): ArtworkMatch<T>[] {
+  return items
+    .filter((a) => maxBudget === null || a.price <= maxBudget)
+    .map((a) => {
+      const matchedTagIds = a.tagIds.filter((t) => selectedTagIds.includes(t));
+      return { item: a, matchedTagIds, matchedCount: matchedTagIds.length, totalSelected: selectedTagIds.length };
+    })
+    .filter((m) => selectedTagIds.length === 0 || m.matchedCount > 0)
+    .sort(
+      (a, b) =>
+        b.matchedCount - a.matchedCount || b.item.createdAt.localeCompare(a.item.createdAt),
+    );
+}
 
 export interface ArtworkFilter {
   query: string;
-  tags: StyleTag[];
-  type: ArtworkType | "";
+  tagIds: string[];
+  medium: string;
+  type: string;
   min: number | null;
   max: number | null;
 }
 
-/** Gallery filter: artwork must contain ALL selected tags, match type and price range. */
-export function filterArtworks(
-  artworks: Artwork[],
-  f: ArtworkFilter,
-  artistName: (id: string) => string,
-): Artwork[] {
+export interface FilterableArtwork {
+  title: string;
+  artistName: string;
+  price: number;
+  tags: { id: string; category: string }[];
+}
+
+/** Gallery filter: artwork must carry ALL selected tags, match medium/type and price range. */
+export function filterArtworks<T extends FilterableArtwork>(artworks: T[], f: ArtworkFilter): T[] {
   const q = f.query.trim().toLowerCase();
   return artworks.filter((a) => {
     if (q) {
-      const hay = `${a.title} ${artistName(a.artistId)} ${a.tags.join(" ")}`.toLowerCase();
+      const hay = `${a.title} ${a.artistName}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
-    if (f.tags.some((t) => !a.tags.includes(t))) return false;
-    if (f.type && a.type !== f.type) return false;
+    if (f.tagIds.some((t) => !a.tags.some((tag) => tag.id === t))) return false;
+    if (f.medium && !a.tags.some((t) => t.category === "medium" && t.id === f.medium)) return false;
+    if (f.type && !a.tags.some((t) => t.category === "type" && t.id === f.type)) return false;
     if (f.min !== null && a.price < f.min) return false;
     if (f.max !== null && a.price > f.max) return false;
     return true;
   });
-}
-
-export interface ArtistMatch {
-  artist: Artist;
-  matchedTags: StyleTag[];
-  withinBudget: boolean;
-  score: number;
-}
-
-/**
- * Score = 10 points per matching tag + 5 points if budget >= artist's minimum commission.
- * Artists with zero matching tags are excluded. Ties: more tags, then name A–Z.
- */
-export function matchArtists(artists: Artist[], tags: StyleTag[], budget: number | null): ArtistMatch[] {
-  return artists
-    .map((artist) => {
-      const matchedTags = artist.styleTags.filter((t) => tags.includes(t));
-      const withinBudget = budget !== null && budget >= artist.commissionMin;
-      return { artist, matchedTags, withinBudget, score: matchedTags.length * 10 + (withinBudget ? 5 : 0) };
-    })
-    .filter((m) => m.matchedTags.length > 0)
-    .sort(
-      (a, b) =>
-        b.score - a.score ||
-        b.matchedTags.length - a.matchedTags.length ||
-        a.artist.name.localeCompare(b.artist.name),
-    );
 }

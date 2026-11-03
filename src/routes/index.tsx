@@ -1,16 +1,20 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { ARTWORKS, ARTWORK_TYPES, STYLE_TAGS, type ArtworkType, type StyleTag, getArtist, tagLabel } from "@/lib/data";
+import { useQuery } from "@tanstack/react-query";
+import { fetchPublishedArtworks, fetchTags, signedUrlMap } from "@/lib/marketplace";
 import { filterArtworks } from "@/lib/matching";
-import { ArtworkCard } from "@/components/site";
+import { ArtworkCard, EmptyMarketplace } from "@/components/site";
+import { useSession } from "@/lib/auth";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Discover Thai Artwork — Online Art Marketplace (Demo)" },
-      { name: "description", content: "Browse and filter artwork by Thai artists by style, type and budget." },
-      { property: "og:title", content: "Discover Thai Artwork — Online Art Marketplace" },
-      { property: "og:description", content: "Browse and filter artwork by Thai artists by style, type and budget." },
+      { title: "Discover Artwork — Online Art Marketplace" },
+      { name: "description", content: "Browse real artwork uploaded by Thai artists. Filter by style, medium, type and budget." },
+      { property: "og:title", content: "Discover Artwork — Online Art Marketplace" },
+      { property: "og:description", content: "Browse real artwork uploaded by Thai artists. Filter by style, medium, type and budget." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Index,
@@ -18,74 +22,123 @@ export const Route = createFileRoute("/")({
 
 const num = (s: string) => (s.trim() === "" || isNaN(Number(s)) ? null : Number(s));
 
+type Sort = "newest" | "price-asc" | "price-desc";
+
 function Index() {
+  const { user } = useSession();
+  const tagsQ = useQuery({ queryKey: ["tags"], queryFn: fetchTags });
+  const artworksQ = useQuery({ queryKey: ["artworks", "published"], queryFn: fetchPublishedArtworks });
+  const paths = (artworksQ.data ?? []).map((a) => a.imagePath);
+  const urlsQ = useQuery({
+    queryKey: ["signed-urls", paths],
+    queryFn: () => signedUrlMap(paths),
+    enabled: paths.length > 0,
+  });
+
   const [query, setQuery] = useState("");
-  const [tags, setTags] = useState<StyleTag[]>([]);
-  const [type, setType] = useState<ArtworkType | "">("");
+  const [tagIds, setTagIds] = useState<string[]>([]);
+  const [medium, setMedium] = useState("");
+  const [type, setType] = useState("");
   const [min, setMin] = useState("");
   const [max, setMax] = useState("");
-  const results = useMemo(
-    () => filterArtworks(ARTWORKS, { query, tags, type, min: num(min), max: num(max) }, (id) => getArtist(id)?.name ?? ""),
-    [query, tags, type, min, max],
-  );
-  const toggle = (t: StyleTag) => setTags((p) => (p.includes(t) ? p.filter((x) => x !== t) : [...p, t]));
-  const reset = () => { setQuery(""); setTags([]); setType(""); setMin(""); setMax(""); };
+  const [sort, setSort] = useState<Sort>("newest");
+
+  const artworks = artworksQ.data ?? [];
+  const tags = tagsQ.data ?? [];
+  const styleTags = tags.filter((t) => t.category === "style");
+  const mediumTags = tags.filter((t) => t.category === "medium");
+  const typeTags = tags.filter((t) => t.category === "type");
+
+  const results = useMemo(() => {
+    const filtered = filterArtworks(artworks, { query, tagIds, medium, type, min: num(min), max: num(max) });
+    const sorted = [...filtered];
+    if (sort === "price-asc") sorted.sort((a, b) => a.price - b.price);
+    else if (sort === "price-desc") sorted.sort((a, b) => b.price - a.price);
+    return sorted;
+  }, [artworks, query, tagIds, medium, type, min, max, sort]);
+
+  const toggle = (id: string) => setTagIds((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+  const reset = () => { setQuery(""); setTagIds([]); setMedium(""); setType(""); setMin(""); setMax(""); setSort("newest"); };
   const badRange = num(min) !== null && num(max) !== null && num(min)! > num(max)!;
 
   return (
     <main className="mx-auto max-w-6xl px-5 py-10">
       <section className="mb-10 max-w-2xl">
         <h1 className="font-display text-4xl md:text-5xl leading-tight">Discover art by Thai artists</h1>
-        <p className="mt-3 text-muted-foreground">Search the gallery, or filter by style, type and budget. Every filter uses simple, transparent tag rules.</p>
+        <p className="mt-3 text-muted-foreground">
+          Every listing is real work uploaded by its artist. Search, or filter by style, medium, type and budget.
+        </p>
       </section>
 
-      <div className="grid gap-8 md:grid-cols-[260px_1fr]">
-        <aside className="space-y-6">
-          <div>
-            <label className="label" htmlFor="q">Search</label>
-            <input id="q" className="field" placeholder="Title, artist or tag" value={query} onChange={(e) => setQuery(e.target.value)} maxLength={80} />
-          </div>
-          <div>
-            <p className="label">Style tags</p>
-            <div className="flex flex-wrap gap-1.5">
-              {STYLE_TAGS.map((t) => (
-                <button key={t} type="button" onClick={() => toggle(t)} className={tags.includes(t) ? "tag tag-active" : "tag"} aria-pressed={tags.includes(t)}>{tagLabel(t)}</button>
-              ))}
+      {artworksQ.isLoading ? (
+        <p className="text-muted-foreground">Loading artwork…</p>
+      ) : artworksQ.isError ? (
+        <p className="text-destructive">Could not load artwork. Please try again later.</p>
+      ) : artworks.length === 0 ? (
+        <EmptyMarketplace signedIn={!!user} />
+      ) : (
+        <div className="grid gap-8 md:grid-cols-[260px_1fr]">
+          <aside className="space-y-6">
+            <div>
+              <label className="label" htmlFor="q">Search</label>
+              <input id="q" className="field" placeholder="Title or artist" value={query} onChange={(e) => setQuery(e.target.value)} maxLength={80} />
             </div>
-          </div>
-          <div>
-            <label className="label" htmlFor="type">Artwork type</label>
-            <select id="type" className="field" value={type} onChange={(e) => setType(e.target.value as ArtworkType | "")}>
-              <option value="">All types</option>
-              {ARTWORK_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
-            </select>
-          </div>
-          <div>
-            <p className="label">Budget (THB)</p>
-            <div className="flex gap-2">
-              <input className="field" type="number" min={0} placeholder="Min" value={min} onChange={(e) => setMin(e.target.value)} aria-label="Minimum budget" />
-              <input className="field" type="number" min={0} placeholder="Max" value={max} onChange={(e) => setMax(e.target.value)} aria-label="Maximum budget" />
+            <div>
+              <p className="label">Style tags</p>
+              <div className="flex flex-wrap gap-1.5">
+                {styleTags.map((t) => (
+                  <button key={t.id} type="button" onClick={() => toggle(t.id)} className={tagIds.includes(t.id) ? "tag tag-active" : "tag"} aria-pressed={tagIds.includes(t.id)}>{t.name}</button>
+                ))}
+              </div>
             </div>
-            {badRange && <p className="mt-1 text-xs text-destructive">Minimum is higher than maximum.</p>}
-          </div>
-          <button type="button" onClick={reset} className="btn-ghost w-full">Clear filters</button>
-        </aside>
+            <div>
+              <label className="label" htmlFor="medium">Medium</label>
+              <select id="medium" className="field" value={medium} onChange={(e) => setMedium(e.target.value)}>
+                <option value="">All media</option>
+                {mediumTags.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="label" htmlFor="type">Artwork type</label>
+              <select id="type" className="field" value={type} onChange={(e) => setType(e.target.value)}>
+                <option value="">All types</option>
+                {typeTags.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+              </select>
+            </div>
+            <div>
+              <p className="label">Budget (THB)</p>
+              <div className="flex gap-2">
+                <input className="field" type="number" min={0} placeholder="Min" value={min} onChange={(e) => setMin(e.target.value)} aria-label="Minimum budget" />
+                <input className="field" type="number" min={0} placeholder="Max" value={max} onChange={(e) => setMax(e.target.value)} aria-label="Maximum budget" />
+              </div>
+              {badRange && <p className="mt-1 text-xs text-destructive">Minimum is higher than maximum.</p>}
+            </div>
+            <button type="button" onClick={reset} className="btn-ghost w-full">Reset filters</button>
+          </aside>
 
-        <section>
-          <p className="mb-4 text-sm text-muted-foreground">{results.length} of {ARTWORKS.length} artworks</p>
-          {results.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-border p-10 text-center">
-              <p className="font-display text-xl">No artworks match these filters</p>
-              <p className="mt-2 text-sm text-muted-foreground">Try removing a tag or widening the budget.</p>
-              <button onClick={reset} className="btn-primary mt-5">Clear filters</button>
+          <section>
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <p className="text-sm text-muted-foreground">{results.length} of {artworks.length} artworks</p>
+              <select className="field !w-auto" value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Sort results">
+                <option value="newest">Newest first</option>
+                <option value="price-asc">Price: low to high</option>
+                <option value="price-desc">Price: high to low</option>
+              </select>
             </div>
-          ) : (
-            <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-              {results.map((a) => <ArtworkCard key={a.id} a={a} />)}
-            </div>
-          )}
-        </section>
-      </div>
+            {results.length === 0 ? (
+              <div className="rounded-lg border border-dashed border-border p-10 text-center">
+                <p className="font-display text-xl">No artworks match these filters</p>
+                <p className="mt-2 text-sm text-muted-foreground">Try removing a tag or widening the budget.</p>
+                <button onClick={reset} className="btn-primary mt-5">Reset filters</button>
+              </div>
+            ) : (
+              <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+                {results.map((a) => <ArtworkCard key={a.id} a={a} imageUrl={urlsQ.data?.[a.imagePath]} />)}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
     </main>
   );
 }
