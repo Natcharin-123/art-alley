@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useSession } from "@/lib/auth";
-import { fetchTags, type Availability } from "@/lib/marketplace";
+import { fetchTags, type Availability, type Purpose } from "@/lib/marketplace";
 import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/_authenticated/upload")({
@@ -40,6 +40,7 @@ function UploadPage() {
   const [tagIds, setTagIds] = useState<string[]>([]);
   const [declared, setDeclared] = useState(false);
   const [availability, setAvailability] = useState<Availability>("available");
+  const [purpose, setPurpose] = useState<Purpose>("for_sale");
   const [busy, setBusy] = useState(false);
 
   const pickFile = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -57,8 +58,8 @@ function UploadPage() {
     if (!user) { toast.error(tx("Please sign in again", "กรุณาเข้าสู่ระบบอีกครั้ง")); return; }
     if (!file) { toast.error(tx("Choose an image file first", "กรุณาเลือกไฟล์ภาพก่อน")); return; }
     if (!title.trim()) { toast.error(tx("A title is required", "กรุณากรอกชื่อผลงาน")); return; }
-    const priceNum = Number(price);
-    if (price.trim() === "" || isNaN(priceNum) || priceNum < 0) { toast.error(tx("Enter a valid price in THB", "กรุณากรอกราคาเป็นบาทให้ถูกต้อง")); return; }
+    const priceNum = purpose === "portfolio" ? 0 : Number(price);
+    if (purpose === "for_sale" && price.trim() === "" || isNaN(priceNum) || priceNum < 0) { toast.error(tx("Enter a valid price in THB", "กรุณากรอกราคาเป็นบาทให้ถูกต้อง")); return; }
     if (tagIds.length === 0) { toast.error(tx("Select at least one tag", "กรุณาเลือกแท็กอย่างน้อยหนึ่งแท็ก")); return; }
     if (!declared) { toast.error(tx("Please confirm you own the artwork or have permission to display it", "กรุณายืนยันว่าคุณเป็นเจ้าของผลงานหรือได้รับอนุญาตให้แสดง")); return; }
 
@@ -79,6 +80,7 @@ function UploadPage() {
           image_path: path,
           status,
           availability,
+          purpose,
         })
         .select("id")
         .single();
@@ -123,6 +125,18 @@ function UploadPage() {
           <textarea id="desc" rows={4} className="field" maxLength={2000} value={description} onChange={(e) => setDescription(e.target.value)} placeholder={tx("Materials, size, story behind the piece…", "วัสดุ ขนาด เรื่องราวของผลงาน…")} />
         </div>
         <div>
+          <p className="label">{tx("Purpose *", "วัตถุประสงค์ *")}</p>
+          <div className="flex flex-wrap gap-2">
+            {(["for_sale", "portfolio"] as const).map((p) => (
+              <button key={p} type="button" aria-pressed={purpose === p} onClick={() => setPurpose(p)} className={purpose === p ? "tag tag-active" : "tag"}>
+                {p === "for_sale" ? tx("For Sale", "วางขาย") : tx("Portfolio Only", "แสดงในพอร์ตเท่านั้น")}
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">{purpose === "portfolio" ? tx("Shown on your portfolio as an example of your work. Customers cannot send purchase inquiries.", "แสดงในพอร์ตเป็นตัวอย่างผลงาน ลูกค้าส่งคำถามการซื้อไม่ได้") : tx("Listed for sale — customers can send purchase inquiries depending on availability.", "วางขาย — ลูกค้าส่งคำถามการซื้อได้ตามสถานะ")}</p>
+        </div>
+        {purpose === "for_sale" && (<>
+        <div>
           <label className="label" htmlFor="price">{tx("Price (THB) *", "ราคา (บาท) *")}</label>
           <input id="price" type="number" min={0} step="0.01" className="field" value={price} onChange={(e) => setPrice(e.target.value)} />
         </div>
@@ -134,6 +148,7 @@ function UploadPage() {
             <option value="unavailable">{tx("Not available", "ไม่พร้อมขาย")}</option>
           </select>
         </div>
+        </>)}
         <div className="space-y-4">
           <p className="label">{tx("Tags * (choose at least one)", "แท็ก * (เลือกอย่างน้อยหนึ่ง)")}</p>
           {(["style", "type", "medium"] as const).map((c) => (

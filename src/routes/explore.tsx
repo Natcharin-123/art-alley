@@ -52,7 +52,7 @@ function Index() {
   const typeTags = tags.filter((t) => t.category === "type");
 
   const results = useMemo(() => {
-    const filtered = filterArtworks(artworks, { query, tagIds, medium, type, min: num(min), max: num(max) });
+    const filtered = filterArtworks(artworks.filter((a) => a.purpose === "for_sale"), { query, tagIds, medium, type, min: num(min), max: num(max) });
     const sorted = [...filtered];
     if (sort === "price-asc") sorted.sort((a, b) => a.price - b.price);
     else if (sort === "price-desc") sorted.sort((a, b) => b.price - a.price);
