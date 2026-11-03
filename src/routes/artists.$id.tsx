@@ -81,7 +81,7 @@ function ArtistPage() {
           {specialties.length > 0 && (
             <div className="mt-8">
               <p className="label">{t("artist.specialties")}</p>
-              <div className="flex flex-wrap gap-1.5">{specialties.map((x) => <TagPill key={x.id} name={x.name} active={carry.tags?.includes(x.id)} />)}</div>
+              <div className="flex flex-wrap gap-1.5">{specialties.map((x) => <TagPill key={x.id} name={x.name} active={!!carry.tags?.includes(x.id)} />)}</div>
             </div>
           )}
           <div className="mt-8 flex flex-wrap items-center gap-6 border-t border-border pt-8">
