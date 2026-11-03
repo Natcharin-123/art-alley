@@ -68,7 +68,7 @@ export function InquiryList({ role, userId }: { role: "artist" | "customer"; use
 
 /** Form on an artwork page to send a purchase inquiry. */
 export function InquiryForm({ artworkId, artistId, customerId, onDone }: { artworkId: string; artistId: string; customerId: string; onDone: () => void }) {
-  const { tx, fmtDateTime } = useI18n();
+  const { tx } = useI18n();
   const qc = useQueryClient();
   const [message, setMessage] = useState("");
   const [contact, setContact] = useState("");

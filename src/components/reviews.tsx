@@ -17,6 +17,7 @@ async function fetchArtistReviews(artistId: string): Promise<Review[]> {
     .from("reviews")
     .select("id,request_id,customer_id,rating,body,created_at,updated_at,profiles!reviews_customer_id_fkey(display_name)")
     .eq("artist_id", artistId)
+    .eq("is_test", false) // test reviews never count as public feedback
     .order("created_at", { ascending: false });
   if (error) throw error;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

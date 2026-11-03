@@ -82,7 +82,7 @@ function RequestsPage() {
                 <p className="font-medium">
                   {tx("To", "ถึง")} <Link to="/artists/$id" params={{ id: r.artistId }} className="underline">{r.artistName}</Link>
                 </p>
-                <span className={r.status === "pending" ? "tag" : "tag tag-active"}>{tx(...(STATUS_TEXT[r.status] ?? [r.status, r.status]))}</span>
+                <span className="flex gap-1.5">{r.isTest && <span className="tag">{tx("Test record", "ข้อมูลทดสอบ")}</span>}<span className={r.status === "pending" ? "tag" : "tag tag-active"}>{tx(...(STATUS_TEXT[r.status] ?? [r.status, r.status]))}</span></span>
               </div>
               <p className="mt-2 whitespace-pre-line text-sm">{r.description}</p>
               <p className="mt-2 text-sm text-muted-foreground">

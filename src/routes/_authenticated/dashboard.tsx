@@ -256,7 +256,7 @@ function DashboardPage() {
               <li key={r.id} className="rounded-lg border border-border bg-card p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="font-medium">{r.customerName}</p>
-                  <span className={r.status === "pending" ? "tag" : "tag tag-active"}>{tx(...(STATUS_TEXT[r.status] ?? [r.status, r.status]))}</span>
+                  <span className="flex gap-1.5">{r.isTest && <span className="tag">{tx("Test record", "ข้อมูลทดสอบ")}</span>}<span className={r.status === "pending" ? "tag" : "tag tag-active"}>{tx(...(STATUS_TEXT[r.status] ?? [r.status, r.status]))}</span></span>
                 </div>
                 <p className="mt-2 whitespace-pre-line text-sm">{r.description}</p>
                 <p className="mt-2 text-sm text-muted-foreground">
