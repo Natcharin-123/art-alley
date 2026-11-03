@@ -1,9 +1,11 @@
+import { useI18n } from "@/lib/i18n";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { RequestThread } from "@/components/request-thread";
+import { InquiryList } from "@/components/inquiries";
 import { useSession } from "@/lib/auth";
 import {
   fetchArtistProfile, fetchIncomingRequests, fetchMyArtworks, formatTHB, type CommissionRequest,
@@ -19,6 +21,19 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
   component: DashboardPage,
 });
 
+const STATUS_TEXT: Record<string, [string, string]> = {
+  pending: ["Pending", "รอดำเนินการ"],
+  accepted: ["Accepted", "รับงานแล้ว"],
+  declined: ["Declined", "ปฏิเสธ"],
+  cancelled: ["Cancelled", "ยกเลิก"],
+  draft: ["Draft", "ฉบับร่าง"],
+  published: ["Published", "เผยแพร่"],
+  unpublished: ["Unpublished", "ไม่เผยแพร่"],
+  new: ["New", "ใหม่"],
+  replied: ["Replied", "ตอบแล้ว"],
+  closed: ["Closed", "ปิดแล้ว"],
+};
+
 const STATUS_STYLES: Record<string, string> = {
   published: "tag tag-active",
   draft: "tag",
@@ -28,6 +43,7 @@ const STATUS_STYLES: Record<string, string> = {
 function DashboardPage() {
   const { user } = useSession();
   const queryClient = useQueryClient();
+  const { tx, tagName, locale } = useI18n();
   const userId = user?.id ?? "";
 
   const profileQ = useQuery({ queryKey: ["artist", userId], queryFn: () => fetchArtistProfile(userId), enabled: !!user });
@@ -65,9 +81,9 @@ function DashboardPage() {
 
   const saveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!displayName.trim()) { toast.error("Display name is required"); return; }
+    if (!displayName.trim()) { toast.error(tx("Display name is required", "กรุณากรอกชื่อที่แสดง")); return; }
     const min = commissionMin.trim() === "" ? null : Number(commissionMin);
-    if (min !== null && (isNaN(min) || min < 0)) { toast.error("Minimum commission must be a positive number"); return; }
+    if (min !== null && (isNaN(min) || min < 0)) { toast.error(tx("Minimum commission must be a positive number", "ราคาจ้างขั้นต่ำต้องเป็นตัวเลขบวก")); return; }
     setSaving(true);
     const { error: nameErr } = await supabase.from("profiles").update({ display_name: displayName.trim() }).eq("id", userId);
     const { error: profileErr } = await supabase.from("artist_profiles").upsert({
@@ -78,23 +94,23 @@ function DashboardPage() {
       commission_min: min,
     });
     setSaving(false);
-    if (nameErr || profileErr) { toast.error("Could not save profile"); return; }
-    toast.success("Profile saved");
+    if (nameErr || profileErr) { toast.error(tx("Could not save profile", "บันทึกโปรไฟล์ไม่สำเร็จ")); return; }
+    toast.success(tx("Profile saved", "บันทึกโปรไฟล์แล้ว"));
     queryClient.invalidateQueries({ queryKey: ["artist", userId] });
     queryClient.invalidateQueries({ queryKey: ["profile-name", userId] });
   };
 
   const setStatus = async (artworkId: string, status: "published" | "unpublished") => {
     const { error } = await supabase.from("artworks").update({ status, updated_at: new Date().toISOString() }).eq("id", artworkId);
-    if (error) { toast.error("Could not update listing"); return; }
+    if (error) { toast.error(tx("Could not update listing", "อัปเดตรายการไม่สำเร็จ")); return; }
     queryClient.invalidateQueries({ queryKey: ["my-artworks", userId] });
   };
 
   const removeArtwork = async (artworkId: string, title: string) => {
-    if (!window.confirm(`Delete "${title}"? This cannot be undone.`)) return;
+    if (!window.confirm(tx(`Delete "${title}"? This cannot be undone.`, `ลบ "${title}"? ไม่สามารถย้อนกลับได้`))) return;
     const { error } = await supabase.from("artworks").delete().eq("id", artworkId);
-    if (error) { toast.error("Could not delete listing"); return; }
-    toast.success("Listing deleted");
+    if (error) { toast.error(tx("Could not delete listing", "ลบรายการไม่สำเร็จ")); return; }
+    toast.success(tx("Listing deleted", "ลบรายการแล้ว"));
     queryClient.invalidateQueries({ queryKey: ["my-artworks", userId] });
   };
 
@@ -103,67 +119,67 @@ function DashboardPage() {
       .from("commission_requests")
       .update({ status, updated_at: new Date().toISOString() })
       .eq("id", req.id);
-    if (error) { toast.error("Could not update the request"); return; }
-    toast.success(`Request ${status}`);
+    if (error) { toast.error(tx("Could not update the request", "อัปเดตคำขอไม่สำเร็จ")); return; }
+    toast.success(status === "accepted" ? tx("Request accepted", "รับงานแล้ว") : tx("Request declined", "ปฏิเสธคำขอแล้ว"));
     queryClient.invalidateQueries({ queryKey: ["incoming-requests", userId] });
   };
 
   const hasProfile = !!profileQ.data;
 
-  if (!user) return <main className="mx-auto max-w-5xl px-5 py-16 text-muted-foreground">Loading…</main>;
+  if (!user) return <main className="mx-auto max-w-5xl px-5 py-16 text-muted-foreground">{tx("Loading…", "กำลังโหลด…")}</main>;
 
   return (
-    <main className="mx-auto max-w-5xl px-5 py-10 space-y-14">
+    <main className="mx-auto max-w-5xl px-4 py-10 space-y-14 sm:px-5">
       <section>
-        <h1 className="font-display text-4xl">Artist studio</h1>
-        <p className="mt-2 text-muted-foreground">Your public profile, your listings, and commission requests from customers.</p>
+        <h1 className="font-display text-4xl">{tx("Artist dashboard", "แดชบอร์ดศิลปิน")}</h1>
+        <p className="mt-2 text-muted-foreground">{tx("Your public profile, listings, purchase inquiries and commission requests.", "โปรไฟล์สาธารณะ รายการผลงาน คำถามการซื้อ และคำขอจ้างงานของคุณ")}</p>
 
-        <form onSubmit={saveProfile} className="mt-8 max-w-xl space-y-5 rounded-lg border border-border bg-card p-6">
-          <h2 className="font-display text-2xl">Artist profile</h2>
+        <form onSubmit={saveProfile} className="mt-8 max-w-xl space-y-5 rounded-2xl border border-border bg-card p-5 sm:p-6">
+          <h2 className="font-display text-2xl">{tx("Artist profile", "โปรไฟล์ศิลปิน")}</h2>
           {!hasProfile && !profileQ.isLoading && (
-            <p className="text-sm rounded-md bg-secondary p-3">Create your artist profile so customers can learn about you and request commissions.</p>
+            <p className="text-sm rounded-md bg-secondary p-3">{tx("Create your artist profile so customers can learn about you and request commissions.", "สร้างโปรไฟล์ศิลปินเพื่อให้ลูกค้ารู้จักคุณและส่งคำขอจ้างงานได้")}</p>
           )}
           <div>
-            <label className="label" htmlFor="dn">Display name *</label>
+            <label className="label" htmlFor="dn">{tx("Display name *", "ชื่อที่แสดง *")}</label>
             <input id="dn" className="field" maxLength={100} value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
           </div>
           <div>
-            <label className="label" htmlFor="bio">Biography</label>
-            <textarea id="bio" rows={4} className="field" maxLength={1000} value={bio} onChange={(e) => setBio(e.target.value)} placeholder="Your background, techniques, themes…" />
+            <label className="label" htmlFor="bio">{tx("Biography", "ประวัติ")}</label>
+            <textarea id="bio" rows={4} className="field" maxLength={1000} value={bio} onChange={(e) => setBio(e.target.value)} placeholder={tx("Your background, techniques, themes…", "ประวัติ เทคนิค แนวงานของคุณ…")} />
           </div>
           <div>
-            <label className="label" htmlFor="city">City</label>
+            <label className="label" htmlFor="city">{tx("City", "เมือง")}</label>
             <input id="city" className="field" maxLength={100} value={city} onChange={(e) => setCity(e.target.value)} />
           </div>
           <div className="flex items-center gap-3">
             <input id="co" type="checkbox" className="h-4 w-4" checked={commissionOpen} onChange={(e) => setCommissionOpen(e.target.checked)} />
-            <label htmlFor="co" className="text-sm">I am open for commission requests</label>
+            <label htmlFor="co" className="text-sm">{tx("I am open for commission requests", "ฉันเปิดรับงานจ้าง")}</label>
           </div>
           {commissionOpen && (
             <div>
-              <label className="label" htmlFor="cm">Minimum commission (THB)</label>
+              <label className="label" htmlFor="cm">{tx("Minimum commission (THB)", "ราคาจ้างขั้นต่ำ (บาท)")}</label>
               <input id="cm" type="number" min={0} className="field" value={commissionMin} onChange={(e) => setCommissionMin(e.target.value)} />
             </div>
           )}
-          <button type="submit" className="btn-primary" disabled={saving}>{saving ? "Saving…" : "Save profile"}</button>
+          <button type="submit" className="btn-primary" disabled={saving}>{saving ? tx("Saving…", "กำลังบันทึก…") : tx("Save profile", "บันทึกโปรไฟล์")}</button>
           {hasProfile && (
-            <Link to="/artists/$id" params={{ id: userId }} className="ml-4 text-sm underline">View public profile</Link>
+            <Link to="/artists/$id" params={{ id: userId }} className="ml-4 text-sm underline">{tx("View public profile", "ดูโปรไฟล์สาธารณะ")}</Link>
           )}
         </form>
       </section>
 
       <section>
         <div className="flex items-center justify-between gap-3">
-          <h2 className="font-display text-2xl">Your listings</h2>
-          <Link to="/upload" className="btn-primary">Upload artwork</Link>
+          <h2 className="font-display text-2xl">{tx("Your listings", "รายการผลงานของคุณ")}</h2>
+          <Link to="/upload" className="btn-primary">{tx("Upload artwork", "อัปโหลดผลงาน")}</Link>
         </div>
         {artworksQ.isLoading ? (
-          <p className="mt-4 text-muted-foreground">Loading…</p>
+          <p className="mt-4 text-muted-foreground">{tx("Loading…", "กำลังโหลด…")}</p>
         ) : (artworksQ.data ?? []).length === 0 ? (
           <div className="mt-6 rounded-lg border border-dashed border-border p-10 text-center">
-            <p className="font-display text-xl">No listings yet</p>
-            <p className="mt-2 text-sm text-muted-foreground">Upload your first artwork to appear in the marketplace.</p>
-            <Link to="/upload" className="btn-primary mt-5 inline-flex">Upload your first artwork</Link>
+            <p className="font-display text-xl">{tx("No listings yet", "ยังไม่มีรายการ")}</p>
+            <p className="mt-2 text-sm text-muted-foreground">{tx("Upload your first artwork to appear in the marketplace.", "อัปโหลดผลงานแรกเพื่อแสดงในมาร์เก็ตเพลส")}</p>
+            <Link to="/upload" className="btn-primary mt-5 inline-flex">{tx("Upload your first artwork", "อัปโหลดผลงานแรก")}</Link>
           </div>
         ) : (
           <ul className="mt-6 divide-y divide-border rounded-lg border border-border bg-card">
@@ -171,16 +187,16 @@ function DashboardPage() {
               <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
                 <div>
                   <p className="font-medium">{a.title}</p>
-                  <p className="text-sm text-muted-foreground">{formatTHB(a.price)} · <span className={STATUS_STYLES[a.status]}>{a.status}</span></p>
+                  <p className="text-sm text-muted-foreground">{formatTHB(a.price)} · <span className={STATUS_STYLES[a.status]}>{tx(...(STATUS_TEXT[a.status] ?? [a.status, a.status]))}</span></p>
                 </div>
                 <div className="flex flex-wrap gap-2 text-sm">
-                  <Link to="/edit/$id" params={{ id: a.id }} className="btn-ghost !px-3 !py-1.5">Edit</Link>
+                  <Link to="/edit/$id" params={{ id: a.id }} className="btn-ghost !px-3 !py-1.5">{tx("Edit", "แก้ไข")}</Link>
                   {a.status !== "published" ? (
-                    <button type="button" onClick={() => setStatus(a.id, "published")} className="btn-ghost !px-3 !py-1.5">Publish</button>
+                    <button type="button" onClick={() => setStatus(a.id, "published")} className="btn-ghost !px-3 !py-1.5">{tx("Publish", "เผยแพร่")}</button>
                   ) : (
-                    <button type="button" onClick={() => setStatus(a.id, "unpublished")} className="btn-ghost !px-3 !py-1.5">Unpublish</button>
+                    <button type="button" onClick={() => setStatus(a.id, "unpublished")} className="btn-ghost !px-3 !py-1.5">{tx("Unpublish", "ยกเลิกเผยแพร่")}</button>
                   )}
-                  <button type="button" onClick={() => removeArtwork(a.id, a.title)} className="btn-ghost !px-3 !py-1.5 text-destructive">Delete</button>
+                  <button type="button" onClick={() => removeArtwork(a.id, a.title)} className="btn-ghost !px-3 !py-1.5 text-destructive">{tx("Delete", "ลบ")}</button>
                 </div>
               </li>
             ))}
@@ -189,31 +205,31 @@ function DashboardPage() {
       </section>
 
       <section>
-        <h2 className="font-display text-2xl">Incoming commission requests</h2>
+        <h2 className="font-display text-2xl">{tx("Incoming commission requests", "คำขอจ้างงานที่ได้รับ")}</h2>
         {requestsQ.isLoading ? (
-          <p className="mt-4 text-muted-foreground">Loading…</p>
+          <p className="mt-4 text-muted-foreground">{tx("Loading…", "กำลังโหลด…")}</p>
         ) : (requestsQ.data ?? []).length === 0 ? (
-          <p className="mt-4 text-muted-foreground">No requests yet. Open your profile for commissions to receive them.</p>
+          <p className="mt-4 text-muted-foreground">{tx("No requests yet. Open your profile for commissions to receive them.", "ยังไม่มีคำขอ เปิดรับงานจ้างในโปรไฟล์เพื่อรับคำขอ")}</p>
         ) : (
           <ul className="mt-6 space-y-4">
             {(requestsQ.data ?? []).map((r) => (
               <li key={r.id} className="rounded-lg border border-border bg-card p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="font-medium">{r.customerName}</p>
-                  <span className={r.status === "pending" ? "tag" : "tag tag-active"}>{r.status}</span>
+                  <span className={r.status === "pending" ? "tag" : "tag tag-active"}>{tx(...(STATUS_TEXT[r.status] ?? [r.status, r.status]))}</span>
                 </div>
                 <p className="mt-2 whitespace-pre-line text-sm">{r.description}</p>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  Budget {formatTHB(r.budget)}{r.deadline && ` · deadline ${r.deadline}`}
+                  {tx("Budget", "งบประมาณ")} {formatTHB(r.budget)}{r.deadline && ` · ${tx("deadline", "กำหนดส่ง")} ${r.deadline}`}
                 </p>
                 {r.tags.length > 0 && (
-                  <p className="mt-1 text-xs text-muted-foreground">Tags: {r.tags.map((t) => t.name).join(", ")}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{tx("Tags", "แท็ก")}: {r.tags.map((t) => tagName(t)).join(", ")}</p>
                 )}
                 <RequestThread request={r} userId={userId} />
                 {r.status === "pending" && (
                   <div className="mt-4 flex gap-2">
-                    <button type="button" onClick={() => respond(r, "accepted")} className="btn-primary !px-4 !py-1.5">Accept</button>
-                    <button type="button" onClick={() => respond(r, "declined")} className="btn-ghost !px-4 !py-1.5">Decline</button>
+                    <button type="button" onClick={() => respond(r, "accepted")} className="btn-primary !px-4 !py-1.5">{tx("Accept", "รับงาน")}</button>
+                    <button type="button" onClick={() => respond(r, "declined")} className="btn-ghost !px-4 !py-1.5">{tx("Decline", "ปฏิเสธ")}</button>
                   </div>
                 )}
               </li>
@@ -221,6 +237,8 @@ function DashboardPage() {
           </ul>
         )}
       </section>
+
+      <InquiryList role="artist" userId={userId} />
     </main>
   );
 }

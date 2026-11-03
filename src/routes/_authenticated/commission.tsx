@@ -8,6 +8,7 @@ import { useSession } from "@/lib/auth";
 import { parseMatchSearch, posNum } from "@/lib/match-search";
 import type { DeliveryMethod } from "@/lib/marketplace";
 import { fetchArtistProfile, fetchTags, formatTHB } from "@/lib/marketplace";
+import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/_authenticated/commission")({
   validateSearch: (s: Record<string, unknown>): {
@@ -25,9 +26,9 @@ export const Route = createFileRoute("/_authenticated/commission")({
   component: CommissionPage,
 });
 
-const schema = z.object({
-  description: z.string().trim().min(20, "Please describe your idea (at least 20 characters)").max(2000, "Max 2000 characters"),
-  budget: z.coerce.number({ message: "Enter a budget" }).positive("Budget must be greater than 0").max(10_000_000),
+const makeSchema = (tx: (en: string, th: string) => string) => z.object({
+  description: z.string().trim().min(20, tx("Please describe your idea (at least 20 characters)", "กรุณาอธิบายไอเดียอย่างน้อย 20 ตัวอักษร")).max(2000, tx("Max 2000 characters", "ไม่เกิน 2000 ตัวอักษร")),
+  budget: z.coerce.number({ message: tx("Enter a budget", "กรุณากรอกงบประมาณ") }).positive(tx("Budget must be greater than 0", "งบประมาณต้องมากกว่า 0")).max(10_000_000),
   deadline: z.string().optional(),
 });
 
@@ -35,6 +36,7 @@ function CommissionPage() {
   const { artist: artistId, tags: carriedTags, type: carriedType, budget: carriedBudget } = Route.useSearch();
   const { user } = useSession();
   const navigate = useNavigate();
+  const { tx, tagName, locale } = useI18n();
 
   const artistQ = useQuery({
     queryKey: ["artist", artistId],
@@ -56,9 +58,9 @@ function CommissionPage() {
   if (!artistId) {
     return (
       <main className="mx-auto max-w-xl px-5 py-16 text-center">
-        <h1 className="font-display text-3xl">Choose an artist first</h1>
-        <p className="mt-3 text-muted-foreground">Use Find Your Artist or Artist Search to pick who you'd like to work with.</p>
-        <Link to="/match" className="btn-primary mt-6 inline-flex">Find your artist</Link>
+        <h1 className="font-display text-3xl">{tx("Choose an artist first", "กรุณาเลือกศิลปินก่อน")}</h1>
+        <p className="mt-3 text-muted-foreground">{tx("Use Find Your Artist or Artist Search to pick who you'd like to work with.", "ใช้ ค้นหาศิลปินของคุณ หรือ ค้นหาศิลปิน เพื่อเลือกศิลปินที่ต้องการ")}</p>
+        <Link to="/match" className="btn-primary mt-6 inline-flex">{tx("Find your artist", "ค้นหาศิลปินของคุณ")}</Link>
       </main>
     );
   }
@@ -68,8 +70,8 @@ function CommissionPage() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) { toast.error("Please sign in again"); return; }
-    const check = schema.safeParse({ description, budget, deadline });
+    if (!user) { toast.error(tx("Please sign in again", "กรุณาเข้าสู่ระบบอีกครั้ง")); return; }
+    const check = makeSchema(tx).safeParse({ description, budget, deadline });
     if (!check.success) {
       const errs: { description?: string; budget?: string } = {};
       check.error.issues.forEach((i) => {
@@ -81,7 +83,7 @@ function CommissionPage() {
     }
     setErrors({});
     if (refFile && (!refFile.type.startsWith("image/") || refFile.size > 5 * 1024 * 1024)) {
-      toast.error("Reference must be an image under 5 MB"); return;
+      toast.error(tx("Reference must be an image under 5 MB", "ภาพอ้างอิงต้องเป็นไฟล์ภาพขนาดไม่เกิน 5 MB")); return;
     }
     setBusy(true);
     try {
@@ -114,10 +116,10 @@ function CommissionPage() {
           .insert(tagIds.map((tag_id) => ({ request_id: row.id, tag_id })));
         if (tagErr) throw tagErr;
       }
-      toast.success("Request sent to the artist");
+      toast.success(tx("Request sent to the artist", "ส่งคำขอถึงศิลปินแล้ว"));
       navigate({ to: "/requests" });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not send the request");
+      toast.error(err instanceof Error ? err.message : tx("Could not send the request", "ส่งคำขอไม่สำเร็จ"));
     } finally {
       setBusy(false);
     }
@@ -127,73 +129,73 @@ function CommissionPage() {
   const byCategory = (c: string) => tags.filter((t) => t.category === c);
 
   return (
-    <main className="mx-auto max-w-xl px-5 py-10">
-      <h1 className="font-display text-4xl">Commission request</h1>
+    <main className="mx-auto max-w-xl px-4 py-10 sm:px-5">
+      <h1 className="font-display text-5xl leading-none">{tx("Commission request", "คำขอจ้างงาน")}</h1>
       {artistQ.isLoading ? (
-        <p className="mt-4 text-muted-foreground">Loading artist…</p>
+        <p className="mt-4 text-muted-foreground">{tx("Loading artist…", "กำลังโหลดข้อมูลศิลปิน…")}</p>
       ) : (
         <p className="mt-2 text-muted-foreground">
-          To <strong className="text-foreground">{artist?.displayName ?? "this artist"}</strong>
-          {artist?.commissionMin !== null && artist?.commissionMin !== undefined && ` · usual minimum ${formatTHB(artist.commissionMin)}`}
+          {tx("To", "ถึง")} <strong className="text-foreground">{artist?.displayName ?? tx("this artist", "ศิลปินคนนี้")}</strong>
+          {artist?.commissionMin !== null && artist?.commissionMin !== undefined && ` · ${tx("usual minimum", "ราคาขั้นต่ำ")} ${formatTHB(artist.commissionMin)}`}
         </p>
       )}
 
       <form onSubmit={submit} noValidate className="mt-8 space-y-5">
         <div>
-          <label className="label" htmlFor="desc">Project description *</label>
-          <textarea id="desc" rows={5} className="field" maxLength={2000} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Subject, size, colors, how you plan to use the piece…" />
+          <label className="label" htmlFor="desc">{tx("Project description *", "รายละเอียดงาน *")}</label>
+          <textarea id="desc" rows={5} className="field" maxLength={2000} value={description} onChange={(e) => setDescription(e.target.value)} placeholder={tx("Subject, size, colors, how you plan to use the piece…", "หัวข้อ ขนาด สี และการนำไปใช้…")} />
           {errors.description && <p className="mt-1 text-xs text-destructive">{errors.description}</p>}
         </div>
         <div>
-          <label className="label" htmlFor="budget">Proposed budget (THB) *</label>
+          <label className="label" htmlFor="budget">{tx("Proposed budget (THB) *", "งบประมาณที่เสนอ (บาท) *")}</label>
           <input id="budget" type="number" min={1} className="field" value={budget} onChange={(e) => setBudget(e.target.value)} />
           {errors.budget && <p className="mt-1 text-xs text-destructive">{errors.budget}</p>}
           {artist?.commissionMin !== null && artist?.commissionMin !== undefined && Number(budget) > 0 && Number(budget) < artist.commissionMin && (
-            <p className="mt-1 text-xs text-destructive">Below this artist's usual minimum of {formatTHB(artist.commissionMin)}.</p>
+            <p className="mt-1 text-xs text-destructive">{tx("Below this artist's usual minimum of", "ต่ำกว่าราคาขั้นต่ำของศิลปิน")} {formatTHB(artist.commissionMin)}</p>
           )}
         </div>
         <div>
-          <p className="label">Artwork type</p>
+          <p className="label">{tx("Artwork type", "ประเภทงาน")}</p>
           <div className="flex gap-1.5" role="group">
             {(["traditional", "digital"] as const).map((v) => (
               <button key={v} type="button" aria-pressed={artType === v} onClick={() => setArtType(artType === v ? "" : v)} className={artType === v ? "tag tag-active" : "tag"}>
-                {v === "digital" ? "Digital" : "Traditional"}
+                {v === "digital" ? tx("Digital", "ดิจิทัล") : tx("Traditional", "แบบดั้งเดิม")}
               </button>
             ))}
           </div>
         </div>
         <div>
-          <label className="label" htmlFor="delivery">Preferred delivery method *</label>
+          <label className="label" htmlFor="delivery">{tx("Preferred delivery method *", "วิธีส่งมอบที่ต้องการ *")}</label>
           <select id="delivery" className="field" value={delivery} onChange={(e) => setDelivery(e.target.value as DeliveryMethod)}>
-            <option value="digital_file">Digital file</option>
-            <option value="physical_shipping">Physical shipping</option>
-            <option value="pickup">Pickup in person</option>
+            <option value="digital_file">{tx("Digital file", "ไฟล์ดิจิทัล")}</option>
+            <option value="physical_shipping">{tx("Physical shipping", "จัดส่งชิ้นงานจริง")}</option>
+            <option value="pickup">{tx("Pickup in person", "รับด้วยตนเอง")}</option>
           </select>
         </div>
         <div>
-          <label className="label" htmlFor="ref">Reference image (optional, max 5 MB)</label>
+          <label className="label" htmlFor="ref">{tx("Reference image (optional, max 5 MB, private)", "ภาพอ้างอิง (ไม่บังคับ ไม่เกิน 5 MB เห็นเฉพาะคุณและศิลปิน)")}</label>
           <input id="ref" type="file" accept="image/*" className="field" onChange={(e) => setRefFile(e.target.files?.[0] ?? null)} />
         </div>
         <div>
-          <label className="label" htmlFor="deadline">Deadline (optional)</label>
+          <label className="label" htmlFor="deadline">{tx("Deadline (optional)", "กำหนดส่ง (ไม่บังคับ)")}</label>
           <input id="deadline" type="date" className="field" value={deadline} onChange={(e) => setDeadline(e.target.value)} />
         </div>
         <div className="space-y-4">
-          <p className="label">Selected tags (from your match — edit if needed)</p>
+          <p className="label">{tx("Selected tags (from your match — edit if needed)", "แท็กที่เลือก (จากการจับคู่ แก้ไขได้)")}</p>
           {(["style", "type"] as const).map((c) => (
             <div key={c}>
-              <p className="mb-1 text-xs capitalize text-muted-foreground">{c}</p>
+              <p className="mb-1 text-xs text-muted-foreground">{c === "style" ? tx("Style", "สไตล์") : c === "type" ? tx("Subject", "หัวข้อ") : tx("Art type", "ประเภทงาน")}</p>
               <div className="flex flex-wrap gap-1.5">
                 {byCategory(c).map((t) => (
-                  <button key={t.id} type="button" onClick={() => toggle(t.id)} className={tagIds.includes(t.id) ? "tag tag-active" : "tag"} aria-pressed={tagIds.includes(t.id)}>{t.name}</button>
+                  <button key={t.id} type="button" onClick={() => toggle(t.id)} className={tagIds.includes(t.id) ? "tag tag-active" : "tag"} aria-pressed={tagIds.includes(t.id)}>{tagName(t)}</button>
                 ))}
               </div>
             </div>
           ))}
         </div>
-        <button type="submit" className="btn-primary w-full" disabled={busy}>{busy ? "Sending…" : "Send request"}</button>
+        <button type="submit" className="btn-primary w-full" disabled={busy}>{busy ? tx("Sending…", "กำลังส่ง…") : tx("Send request", "ส่งคำขอ")}</button>
         <p className="text-center text-xs text-muted-foreground">
-          After sending, you and the artist can discuss details on your requests page before they accept or decline. No payment is taken on this demo site.
+          {tx("After sending, you and the artist can discuss details on your requests page before they accept or decline. No payment is taken on this demo site.", "หลังส่งคำขอ คุณและศิลปินคุยรายละเอียดกันได้ที่หน้าคำขอของฉันก่อนศิลปินตอบรับหรือปฏิเสธ เว็บไซต์นี้ไม่มีการชำระเงิน")}
         </p>
       </form>
     </main>

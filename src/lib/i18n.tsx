@@ -68,6 +68,7 @@ const dict = {
   "match.viewProfile": { en: "View profile", th: "ดูโปรไฟล์" },
   "match.select": { en: "Select this artist", th: "เลือกศิลปินนี้" },
   "match.knowArtist": { en: "Already know who you want?", th: "รู้แล้วว่าต้องการศิลปินคนไหน?" },
+  "match.tagsWord": { en: "tags", th: "แท็ก" },
   "artists.title": { en: "Artist Search", th: "ค้นหาศิลปิน" },
   "artists.sub": { en: "Search directly by artist name or city.", th: "ค้นหาโดยตรงด้วยชื่อศิลปินหรือเมือง" },
   "artists.placeholder": { en: "Artist name or city", th: "ชื่อศิลปินหรือเมือง" },
@@ -110,10 +111,10 @@ const dict = {
 
 export type TKey = keyof typeof dict;
 
-const Ctx = createContext<{ lang: Lang; setLang: (l: Lang) => void }>({ lang: "en", setLang: () => {} });
+const Ctx = createContext<{ lang: Lang; setLang: (l: Lang) => void }>({ lang: "th", setLang: () => {} });
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>("en");
+  const [lang, setLangState] = useState<Lang>("th");
   useEffect(() => {
     const saved = window.localStorage.getItem("lang");
     if (saved === "th" || saved === "en") setLangState(saved);
@@ -131,5 +132,10 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 export function useI18n() {
   const { lang, setLang } = useContext(Ctx);
   const t = (k: TKey) => dict[k][lang];
-  return { lang, setLang, t };
+  /** Inline bilingual string: tx("English", "ไทย"). */
+  const tx = (en: string, th: string) => (lang === "th" ? th : en);
+  /** Localized predefined tag label. */
+  const tagName = (tag: { name: string; nameTh?: string | null | undefined }) => (lang === "th" && tag.nameTh ? tag.nameTh : tag.name);
+  const locale = lang === "th" ? "th-TH" : "en-US";
+  return { lang, setLang, t, tx, tagName, locale };
 }

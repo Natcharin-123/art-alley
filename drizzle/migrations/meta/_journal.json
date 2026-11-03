@@ -15,6 +15,20 @@
       "when": 1793691787699,
       "tag": "0001_commission_details_and_messages",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1793693013298,
+      "tag": "0002_private_refs_demo_inquiries",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1793693049201,
+      "tag": "0003_inquiry_status_only_update",
+      "breakpoints": true
     }
   ]
 }

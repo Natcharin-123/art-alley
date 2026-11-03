@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, ImageIcon } from "lucide-react";
 import { fetchMarketplaceArtists, fetchPublishedArtworks, fetchTags, formatTHB, signedUrlMap } from "@/lib/marketplace";
-import { ArtworkCard, PlaceholderCard } from "@/components/site";
+import { ArtworkCard, DemoBadge, PlaceholderCard } from "@/components/site";
 import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/")({
@@ -20,12 +20,12 @@ export const Route = createFileRoute("/")({
 });
 
 function Home() {
-  const { t } = useI18n();
+  const { t, tagName } = useI18n();
   const tagsQ = useQuery({ queryKey: ["tags"], queryFn: fetchTags });
   const artworksQ = useQuery({ queryKey: ["artworks", "published"], queryFn: fetchPublishedArtworks });
   const artistsQ = useQuery({ queryKey: ["marketplace-artists"], queryFn: fetchMarketplaceArtists });
-  const featured = (artworksQ.data ?? []).slice(0, 4);
-  const artists = (artistsQ.data ?? []).filter((a) => a.artworkCount > 0).sort((a, b) => a.name.localeCompare(b.name)).slice(0, 3);
+  const featured = [...(artworksQ.data ?? [])].sort((a, b) => Number(a.isDemo) - Number(b.isDemo)).slice(0, 4);
+  const artists = (artistsQ.data ?? []).filter((a) => a.artworkCount > 0).sort((a, b) => Number(a.isDemo) - Number(b.isDemo) || a.name.localeCompare(b.name)).slice(0, 3);
   const paths = [...featured.map((a) => a.imagePath), ...artists.map((a) => a.coverPath).filter((p): p is string => !!p)];
   const urlsQ = useQuery({ queryKey: ["signed-urls", paths], queryFn: () => signedUrlMap(paths), enabled: paths.length > 0 });
   const url = (p: string | null | undefined) => (p ? urlsQ.data?.[p] : undefined);
@@ -99,7 +99,7 @@ function Home() {
             </div>
             <div className="mt-6 flex flex-wrap gap-2">
               {styles.map((s) => (
-                <Link key={s.id} to="/match" search={{ tags: [s.id] }} className="rounded-full border border-foreground/15 bg-card px-5 py-2.5 font-display text-lg transition hover:border-primary hover:bg-primary hover:text-primary-foreground">{s.name}</Link>
+                <Link key={s.id} to="/match" search={{ tags: [s.id] }} className="rounded-full border border-foreground/15 bg-card px-5 py-2.5 font-display text-lg transition hover:border-primary hover:bg-primary hover:text-primary-foreground">{tagName(s)}</Link>
               ))}
             </div>
           </div>
@@ -141,9 +141,9 @@ function Home() {
                     <img src={url(a.coverPath)} alt="" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
                   ) : <div className="flex h-full items-center justify-center"><ImageIcon className="h-10 w-10 text-subtle" aria-hidden /></div>}
                 </div>
-                <h3 className="mt-5 font-display text-3xl">{a.name}</h3>
+                <h3 className="mt-5 flex flex-wrap items-center gap-3 font-display text-3xl">{a.name}{a.isDemo && <DemoBadge />}</h3>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {a.tags.filter((x) => x.category !== "medium").slice(0, 3).map((x) => x.name).join(" · ")}
+                  {a.tags.filter((x) => x.category !== "medium").slice(0, 3).map((x) => tagName(x)).join(" · ")}
                   {a.startingPrice !== null && ` — ${t("match.from")} ${formatTHB(a.startingPrice)}`}
                 </p>
               </Link>

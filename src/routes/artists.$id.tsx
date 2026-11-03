@@ -1,8 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { fetchArtistProfile, formatTHB, signedUrlMap, type Artwork } from "@/lib/marketplace";
-import { ArtworkCard, TagPill } from "@/components/site";
+import { mapTag, fetchArtistProfile, formatTHB, signedUrlMap, type Artwork } from "@/lib/marketplace";
+import { ArtworkCard, DemoBadge, TagPill } from "@/components/site";
 import { useSession } from "@/lib/auth";
 import { parseMatchSearch } from "@/lib/match-search";
 import { useI18n } from "@/lib/i18n";
@@ -24,7 +24,7 @@ function ArtistPage() {
   const { id } = Route.useParams();
   const { user } = useSession();
   const carry = Route.useSearch();
-  const { t } = useI18n();
+  const { t, tx, tagName } = useI18n();
 
   const profileQ = useQuery({ queryKey: ["artist", id], queryFn: () => fetchArtistProfile(id) });
   const nameQ = useQuery({
@@ -39,7 +39,7 @@ function ArtistPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("artworks")
-        .select("id,title,description,price,image_path,status,created_at,artist_id,artwork_tags(tags(id,name,slug,category))")
+        .select("id,title,description,price,image_path,status,created_at,artist_id,is_demo,availability,artwork_tags(tags(id,name,name_th,slug,category))")
         .eq("artist_id", id)
         .eq("status", "published")
         .order("created_at", { ascending: false });
@@ -48,22 +48,23 @@ function ArtistPage() {
       return (data ?? []).map((row: any): Artwork => ({
         id: row.id, title: row.title, description: row.description, price: Number(row.price),
         imagePath: row.image_path, status: row.status, createdAt: row.created_at, artistId: row.artist_id,
-        artistName: "", tags: (row.artwork_tags ?? []).map((at: any) => at.tags).filter(Boolean),
+        artistName: "", tags: (row.artwork_tags ?? []).map((at: any) => at.tags).filter(Boolean).map(mapTag),
+        isDemo: !!row.is_demo, availability: row.availability ?? "available",
       }));
     },
   });
   const paths = (artworksQ.data ?? []).map((a) => a.imagePath);
   const urlsQ = useQuery({ queryKey: ["signed-urls", paths], queryFn: () => signedUrlMap(paths), enabled: paths.length > 0 });
 
-  if (profileQ.isLoading) return <main className="mx-auto max-w-5xl px-5 py-16 text-muted-foreground">Loading…</main>;
+  if (profileQ.isLoading) return <main className="mx-auto max-w-5xl px-5 py-16 text-muted-foreground">{tx("Loading…", "กำลังโหลด…")}</main>;
 
   const profile = profileQ.data;
   const displayName = profile?.displayName || nameQ.data || "Unnamed artist";
   if (!profile && !nameQ.data) {
     return (
       <main className="mx-auto max-w-xl px-5 py-16 text-center">
-        <h1 className="font-display text-3xl">Artist not found</h1>
-        <Link to="/" className="btn-primary mt-6 inline-flex">Back to discovery</Link>
+        <h1 className="font-display text-3xl">{tx("Artist not found", "ไม่พบศิลปิน")}</h1>
+        <Link to="/artists" className="btn-primary mt-6 inline-flex">{tx("Back to artists", "กลับไปหน้าศิลปิน")}</Link>
       </main>
     );
   }
@@ -76,12 +77,12 @@ function ArtistPage() {
     <main>
       <section className="mx-auto grid max-w-7xl gap-12 px-5 pt-12 pb-16 lg:grid-cols-[1fr_1.1fr] lg:items-end lg:px-8">
         <div>
-          <p className="eyebrow">{profile?.city || t("artist.portfolio")}</p>
+          <p className="eyebrow flex items-center gap-3">{profile?.city || t("artist.portfolio")}{profile?.isDemo && <DemoBadge />}</p>
           <h1 className="mt-5 font-display text-[clamp(3rem,7vw,6rem)] leading-[0.95] tracking-tight">{displayName}</h1>
           {specialties.length > 0 && (
             <div className="mt-8">
               <p className="label">{t("artist.specialties")}</p>
-              <div className="flex flex-wrap gap-1.5">{specialties.map((x) => <TagPill key={x.id} name={x.name} active={!!carry.tags?.includes(x.id)} />)}</div>
+              <div className="flex flex-wrap gap-1.5">{specialties.map((x) => <TagPill key={x.id} name={tagName(x)} active={!!carry.tags?.includes(x.id)} />)}</div>
             </div>
           )}
           <div className="mt-8 flex flex-wrap items-center gap-6 border-t border-border pt-8">
