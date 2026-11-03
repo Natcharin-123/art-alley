@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { RequestThread } from "@/components/request-thread";
 import { useSession } from "@/lib/auth";
 import { fetchMyRequests, formatTHB } from "@/lib/marketplace";
 
@@ -66,7 +67,8 @@ function RequestsPage() {
                 Budget {formatTHB(r.budget)}{r.deadline && ` · deadline ${r.deadline}`} · sent {new Date(r.createdAt).toLocaleDateString()}
               </p>
               {r.tags.length > 0 && (
-                <p className="mt-1 text-xs text-muted-foreground">Tags: {r.tags.map((t) => t.name).join(", ")}</p>
+                <p className="mt-1 text-xs text-muted-foreground">Tags: {r.tags.map((t) => t.name).join(", ")}
+<RequestThread request={r} userId={userId} /></p>
               )}
               {r.status === "pending" && (
                 <button type="button" onClick={() => cancel(r.id)} className="btn-ghost mt-4 !px-4 !py-1.5">Cancel request</button>

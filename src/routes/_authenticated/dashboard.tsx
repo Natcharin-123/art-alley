@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { RequestThread } from "@/components/request-thread";
 import { useSession } from "@/lib/auth";
 import {
   fetchArtistProfile, fetchIncomingRequests, fetchMyArtworks, formatTHB, type CommissionRequest,
@@ -206,7 +207,8 @@ function DashboardPage() {
                   Budget {formatTHB(r.budget)}{r.deadline && ` · deadline ${r.deadline}`}
                 </p>
                 {r.tags.length > 0 && (
-                  <p className="mt-1 text-xs text-muted-foreground">Tags: {r.tags.map((t) => t.name).join(", ")}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">Tags: {r.tags.map((t) => t.name).join(", ")}
+<RequestThread request={r} userId={userId} /></p>
                 )}
                 {r.status === "pending" && (
                   <div className="mt-4 flex gap-2">
