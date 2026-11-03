@@ -70,6 +70,7 @@ function EditPage() {
   const toggle = (tid: string) => setTagIds((p) => (p.includes(tid) ? p.filter((x) => x !== tid) : [...p, tid]));
 
   const save = async () => {
+    if (!user) { toast.error("Please sign in again"); return; }
     if (!title.trim()) { toast.error("A title is required"); return; }
     const priceNum = Number(price);
     if (price.trim() === "" || isNaN(priceNum) || priceNum < 0) { toast.error("Enter a valid price in THB"); return; }

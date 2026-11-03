@@ -60,6 +60,7 @@ function CommissionPage() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!user) { toast.error("Please sign in again"); return; }
     const check = schema.safeParse({ description, budget, deadline });
     if (!check.success) {
       const errs: { description?: string; budget?: string } = {};
