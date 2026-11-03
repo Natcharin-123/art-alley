@@ -6,6 +6,8 @@ import { ArtworkCard, DemoBadge, TagPill } from "@/components/site";
 import { useSession } from "@/lib/auth";
 import { parseMatchSearch } from "@/lib/match-search";
 import { useI18n } from "@/lib/i18n";
+import { HeartButton } from "@/components/favorites";
+import { ArtistReviews, Stars, averageRating, useArtistReviews } from "@/components/reviews";
 
 export const Route = createFileRoute("/artists/$id")({
   validateSearch: parseMatchSearch,
@@ -53,6 +55,8 @@ function ArtistPage() {
       }));
     },
   });
+  const reviewsQ = useArtistReviews(id);
+  const avg = averageRating(reviewsQ.data ?? []);
   const paths = (artworksQ.data ?? []).map((a) => a.imagePath);
   const urlsQ = useQuery({ queryKey: ["signed-urls", paths], queryFn: () => signedUrlMap(paths), enabled: paths.length > 0 });
 
@@ -79,6 +83,10 @@ function ArtistPage() {
         <div>
           <p className="eyebrow flex items-center gap-3">{profile?.city || t("artist.portfolio")}{profile?.isDemo && <DemoBadge />}</p>
           <h1 className="mt-5 font-display text-[clamp(3rem,7vw,6rem)] leading-[0.95] tracking-tight">{displayName}</h1>
+          <div className="mt-5 flex flex-wrap items-center gap-4">
+            <HeartButton kind="artist" id={id} withLabel />
+            {avg !== null && <span className="flex items-center gap-2 text-sm"><Stars value={avg} /> {avg.toFixed(1)} · {tx(`${reviewsQ.data!.length} commission review(s)`, `${reviewsQ.data!.length} รีวิวงานจ้าง`)}</span>}
+          </div>
           {specialties.length > 0 && (
             <div className="mt-8">
               <p className="label">{t("artist.specialties")}</p>
@@ -125,6 +133,7 @@ function ArtistPage() {
           </div>
         )}
       </section>
+      <ArtistReviews artistId={id} />
     </main>
   );
 }

@@ -126,7 +126,7 @@ export function ReviewForm({ requestId, artistId, customerId }: { requestId: str
         ))}
       </div>
       <label className="label mt-4" htmlFor={`rv-${requestId}`}>{tx("Written review (optional)", "ข้อความรีวิว (ไม่บังคับ)")}</label>
-      <textarea id={`rv-${requestId}`} className="input min-h-24" maxLength={2000} value={body} onChange={(e) => setBody(e.target.value)} />
+      <textarea id={`rv-${requestId}`} className="field min-h-24" maxLength={2000} value={body} onChange={(e) => setBody(e.target.value)} />
       <div className="mt-3 flex gap-2">
         <button type="button" disabled={busy} className="btn-primary !px-4 !py-1.5" onClick={save}>{tx("Save review", "บันทึกรีวิว")}</button>
         <button type="button" className="btn-ghost !px-4 !py-1.5" onClick={() => setEditing(false)}>{tx("Cancel", "ยกเลิก")}</button>

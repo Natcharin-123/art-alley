@@ -7,6 +7,7 @@ import { InquiryList } from "@/components/inquiries";
 import { useSession } from "@/lib/auth";
 import { fetchMyRequests, formatTHB } from "@/lib/marketplace";
 import { useI18n } from "@/lib/i18n";
+import { ReviewForm } from "@/components/reviews";
 
 export const Route = createFileRoute("/_authenticated/requests")({
   head: () => ({
@@ -23,6 +24,8 @@ const STATUS_TEXT: Record<string, [string, string]> = {
   accepted: ["Accepted", "รับงานแล้ว"],
   declined: ["Declined", "ปฏิเสธ"],
   cancelled: ["Cancelled", "ยกเลิก"],
+  delivered: ["Delivered — awaiting confirmation", "ส่งมอบแล้ว — รอยืนยัน"],
+  completed: ["Completed", "เสร็จสมบูรณ์"],
   draft: ["Draft", "ฉบับร่าง"],
   published: ["Published", "เผยแพร่"],
   unpublished: ["Unpublished", "ไม่เผยแพร่"],
@@ -47,6 +50,14 @@ function RequestsPage() {
       .eq("id", id);
     if (error) { toast.error(tx("Could not cancel the request", "ยกเลิกคำขอไม่สำเร็จ")); return; }
     toast.success(tx("Request cancelled", "ยกเลิกคำขอแล้ว"));
+    queryClient.invalidateQueries({ queryKey: ["my-requests", userId] });
+  };
+
+  const confirmReceived = async (id: string) => {
+    if (!window.confirm(tx("Confirm you received the finished commission? This cannot be undone.", "ยืนยันว่าได้รับงานจ้างที่เสร็จแล้ว? ไม่สามารถย้อนกลับได้"))) return;
+    const { error } = await supabase.from("commission_requests").update({ status: "completed", updated_at: new Date().toISOString() }).eq("id", id);
+    if (error) { toast.error(tx("Could not update the request", "อัปเดตคำขอไม่สำเร็จ")); return; }
+    toast.success(tx("Marked as completed", "ยืนยันเสร็จสมบูรณ์แล้ว"));
     queryClient.invalidateQueries({ queryKey: ["my-requests", userId] });
   };
 
@@ -80,6 +91,10 @@ function RequestsPage() {
                 <p className="mt-1 text-xs text-muted-foreground">{tx("Tags", "แท็ก")}: {r.tags.map((t) => tagName(t)).join(", ")}</p>
               )}
                 <RequestThread request={r} userId={userId} />
+              {r.status === "delivered" && (
+                <button type="button" onClick={() => confirmReceived(r.id)} className="btn-primary mt-4 !px-4 !py-1.5">{tx("Confirm I received the work", "ยืนยันว่าได้รับงานแล้ว")}</button>
+              )}
+              {r.status === "completed" && <ReviewForm requestId={r.id} artistId={r.artistId} customerId={userId} />}
               {r.status === "pending" && (
                 <button type="button" onClick={() => cancel(r.id)} className="btn-ghost mt-4 !px-4 !py-1.5">{tx("Cancel request", "ยกเลิกคำขอ")}</button>
               )}
