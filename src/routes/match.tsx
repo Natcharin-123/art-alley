@@ -3,32 +3,10 @@ import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ImageIcon } from "lucide-react";
 import { fetchMarketplaceArtists, fetchTags, formatTHB, signedUrlMap } from "@/lib/marketplace";
-import { matchArtists, type ArtType } from "@/lib/matching";
+import { matchArtists } from "@/lib/matching";
+import { parseMatchSearch, posNum, type MatchSearch } from "@/lib/match-search";
 import { useI18n } from "@/lib/i18n";
 import { TagPill } from "@/components/site";
-
-export interface MatchSearch {
-  tags?: string[] | undefined;
-  type?: ArtType | undefined;
-  min?: number | undefined;
-  max?: number | undefined;
-}
-
-const posNum = (v: unknown) => {
-  const n = typeof v === "number" ? v : typeof v === "string" && v !== "" ? Number(v) : NaN;
-  return Number.isFinite(n) && n >= 0 ? n : undefined;
-};
-
-export function parseMatchSearch(s: Record<string, unknown>): MatchSearch {
-  const raw = s["tags"];
-  const tags = Array.isArray(raw) ? raw.filter((x): x is string => typeof x === "string") : typeof raw === "string" ? [raw] : undefined;
-  return {
-    tags: tags && tags.length ? tags : undefined,
-    type: s["type"] === "traditional" || s["type"] === "digital" ? s["type"] : undefined,
-    min: posNum(s["min"]),
-    max: posNum(s["max"]),
-  };
-}
 
 export const Route = createFileRoute("/match")({
   validateSearch: parseMatchSearch,

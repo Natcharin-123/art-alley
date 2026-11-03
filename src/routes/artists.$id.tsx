@@ -76,7 +76,7 @@ function ArtistPage() {
               <span className="tag tag-active">Open for commissions</span>
               {profile.commissionMin !== null && <span className="text-sm text-muted-foreground">from {formatTHB(profile.commissionMin)}</span>}
               {user?.id !== id && (
-                <Link to="/commission" search={{ artist: id }} className="btn-primary">Request a commission</Link>
+                <Link to="/commission" search={{ artist: id, tags: carry.tags, type: carry.type, budget: carry.max ?? carry.min }} className="btn-primary">Request a commission</Link>
               )}
             </>
           ) : (
