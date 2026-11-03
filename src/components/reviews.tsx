@@ -110,7 +110,7 @@ export function ReviewForm({ requestId, artistId, customerId }: { requestId: str
   if (!editing) {
     return (
       <div className="mt-4 flex flex-wrap items-center gap-3 rounded-lg bg-secondary/60 p-4">
-        {existing ? (<><Stars value={existing.rating} /><span className="text-sm">{existing.body || tx("(no written review)", "(ไม่มีข้อความ)")}</span>
+        {existing ? (<><Stars value={existing.rating} /><span className="text-sm">{existing.body || tx("(no written review)", "(ไม่มีข้อความ)")}</span>{existing.is_test && <span className="tag">{tx("Test review · not shown publicly", "รีวิวทดสอบ · ไม่แสดงต่อสาธารณะ")}</span>}
           <button type="button" className="btn-ghost !px-4 !py-1.5" onClick={start}>{tx("Edit review", "แก้ไขรีวิว")}</button></>)
           : <button type="button" className="btn-primary !px-4 !py-1.5" onClick={start}>{tx("Review this commission", "รีวิวงานวาดตามสั่งนี้")}</button>}
       </div>
