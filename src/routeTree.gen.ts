@@ -12,11 +12,12 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
-import { Route as CommissionRouteImport } from './routes/commission'
 import { Route as MatchRouteImport } from './routes/match'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as AuthenticatedCommissionRouteImport } from './routes/_authenticated/commission'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedFavoritesRouteImport } from './routes/_authenticated/favorites'
+import { Route as AuthenticatedRequestsRouteImport } from './routes/_authenticated/requests'
 import { Route as AuthenticatedUploadRouteImport } from './routes/_authenticated/upload'
 import { Route as ArtistsIdRouteImport } from './routes/artists.$id'
 import { Route as ArtworksIdRouteImport } from './routes/artworks.$id'
@@ -36,11 +37,6 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
-const CommissionRoute = CommissionRouteImport.update({
-  id: '/commission',
-  path: '/commission',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const MatchRoute = MatchRouteImport.update({
   id: '/match',
   path: '/match',
@@ -51,6 +47,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedCommissionRoute = AuthenticatedCommissionRouteImport.update({
+  id: '/commission',
+  path: '/commission',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -59,6 +60,11 @@ const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
 const AuthenticatedFavoritesRoute = AuthenticatedFavoritesRouteImport.update({
   id: '/favorites',
   path: '/favorites',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedRequestsRoute = AuthenticatedRequestsRouteImport.update({
+  id: '/requests',
+  path: '/requests',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedUploadRoute = AuthenticatedUploadRouteImport.update({
@@ -85,11 +91,12 @@ const AuthenticatedEditIdRoute = AuthenticatedEditIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
-  '/commission': typeof CommissionRoute
   '/match': typeof MatchRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/commission': typeof AuthenticatedCommissionRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/favorites': typeof AuthenticatedFavoritesRoute
+  '/requests': typeof AuthenticatedRequestsRoute
   '/upload': typeof AuthenticatedUploadRoute
   '/artists/$id': typeof ArtistsIdRoute
   '/artworks/$id': typeof ArtworksIdRoute
@@ -98,11 +105,12 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
-  '/commission': typeof CommissionRoute
   '/match': typeof MatchRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/commission': typeof AuthenticatedCommissionRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/favorites': typeof AuthenticatedFavoritesRoute
+  '/requests': typeof AuthenticatedRequestsRoute
   '/upload': typeof AuthenticatedUploadRoute
   '/artists/$id': typeof ArtistsIdRoute
   '/artworks/$id': typeof ArtworksIdRoute
@@ -113,11 +121,12 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
-  '/commission': typeof CommissionRoute
   '/match': typeof MatchRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/_authenticated/commission': typeof AuthenticatedCommissionRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/favorites': typeof AuthenticatedFavoritesRoute
+  '/_authenticated/requests': typeof AuthenticatedRequestsRoute
   '/_authenticated/upload': typeof AuthenticatedUploadRoute
   '/artists/$id': typeof ArtistsIdRoute
   '/artworks/$id': typeof ArtworksIdRoute
@@ -128,11 +137,12 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
-    | '/commission'
     | '/match'
     | '/reset-password'
+    | '/commission'
     | '/dashboard'
     | '/favorites'
+    | '/requests'
     | '/upload'
     | '/artists/$id'
     | '/artworks/$id'
@@ -141,11 +151,12 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
-    | '/commission'
     | '/match'
     | '/reset-password'
+    | '/commission'
     | '/dashboard'
     | '/favorites'
+    | '/requests'
     | '/upload'
     | '/artists/$id'
     | '/artworks/$id'
@@ -155,11 +166,12 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
-    | '/commission'
     | '/match'
     | '/reset-password'
+    | '/_authenticated/commission'
     | '/_authenticated/dashboard'
     | '/_authenticated/favorites'
+    | '/_authenticated/requests'
     | '/_authenticated/upload'
     | '/artists/$id'
     | '/artworks/$id'
@@ -170,7 +182,6 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
-  CommissionRoute: typeof CommissionRoute
   MatchRoute: typeof MatchRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ArtistsIdRoute: typeof ArtistsIdRoute
@@ -200,13 +211,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/commission': {
-      id: '/commission'
-      path: '/commission'
-      fullPath: '/commission'
-      preLoaderRoute: typeof CommissionRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/match': {
       id: '/match'
       path: '/match'
@@ -221,6 +225,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/commission': {
+      id: '/_authenticated/commission'
+      path: '/commission'
+      fullPath: '/commission'
+      preLoaderRoute: typeof AuthenticatedCommissionRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/dashboard': {
       id: '/_authenticated/dashboard'
       path: '/dashboard'
@@ -233,6 +244,13 @@ declare module '@tanstack/react-router' {
       path: '/favorites'
       fullPath: '/favorites'
       preLoaderRoute: typeof AuthenticatedFavoritesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/requests': {
+      id: '/_authenticated/requests'
+      path: '/requests'
+      fullPath: '/requests'
+      preLoaderRoute: typeof AuthenticatedRequestsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/upload': {
@@ -267,15 +285,19 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedCommissionRoute: typeof AuthenticatedCommissionRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedFavoritesRoute: typeof AuthenticatedFavoritesRoute
+  AuthenticatedRequestsRoute: typeof AuthenticatedRequestsRoute
   AuthenticatedUploadRoute: typeof AuthenticatedUploadRoute
   AuthenticatedEditIdRoute: typeof AuthenticatedEditIdRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedCommissionRoute: AuthenticatedCommissionRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedFavoritesRoute: AuthenticatedFavoritesRoute,
+  AuthenticatedRequestsRoute: AuthenticatedRequestsRoute,
   AuthenticatedUploadRoute: AuthenticatedUploadRoute,
   AuthenticatedEditIdRoute: AuthenticatedEditIdRoute,
 }
@@ -287,7 +309,6 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
-  CommissionRoute: CommissionRoute,
   MatchRoute: MatchRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ArtistsIdRoute: ArtistsIdRoute,
