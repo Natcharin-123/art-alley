@@ -1,16 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { fallback, zodValidator } from "@tanstack/zod-adapter";
 import { useState } from "react";
-import { z } from "zod";
 import { ARTISTS, STYLE_TAGS, type StyleTag, formatTHB, tagLabel } from "@/lib/data";
 import { matchArtists } from "@/lib/matching";
 import { Tag } from "@/components/site";
 
 export const Route = createFileRoute("/match")({
-  validateSearch: zodValidator(z.object({
-    tags: fallback(z.string().array(), []).default([]),
-    budget: fallback(z.number().optional(), undefined),
-  })),
+  validateSearch: (s: Record<string, unknown>): { tags?: string[]; budget?: number } => ({
+    tags: Array.isArray(s.tags) ? s.tags.filter((t): t is string => typeof t === "string") : undefined,
+    budget: typeof s.budget === "number" && s.budget > 0 ? s.budget : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Find a Matching Artist — Online Art Marketplace (Demo)" },
@@ -25,11 +23,11 @@ export const Route = createFileRoute("/match")({
 function MatchPage() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
-  const tags = search.tags.filter((t): t is StyleTag => (STYLE_TAGS as readonly string[]).includes(t));
+  const tags = (search.tags ?? []).filter((t): t is StyleTag => (STYLE_TAGS as readonly string[]).includes(t));
   const [budget, setBudget] = useState(search.budget?.toString() ?? "");
   const results = matchArtists(ARTISTS, tags, search.budget ?? null);
 
-  const toggle = (t: StyleTag) => navigate({ search: (p) => ({ ...p, tags: tags.includes(t) ? tags.filter((x) => x !== t) : [...tags, t] }), replace: true });
+  const toggle = (t: StyleTag) => navigate({ search: (p) => ({ ...p, tags: tags.includes(t) ? tags.filter((x: StyleTag) => x !== t) : [...tags, t] }), replace: true });
   const applyBudget = (v: string) => {
     setBudget(v);
     const n = Number(v);

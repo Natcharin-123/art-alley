@@ -1,11 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { fallback, zodValidator } from "@tanstack/zod-adapter";
 import { useState } from "react";
 import { z } from "zod";
 import { ARTISTS, STYLE_TAGS, formatTHB, getArtist, tagLabel } from "@/lib/data";
 
 export const Route = createFileRoute("/commission")({
-  validateSearch: zodValidator(z.object({ artist: fallback(z.string(), "").default("") })),
+  validateSearch: (s: Record<string, unknown>): { artist?: string } => ({ artist: typeof s.artist === "string" ? s.artist : undefined }),
   head: () => ({
     meta: [
       { title: "Commission Request — Online Art Marketplace (Demo)" },
@@ -28,7 +27,7 @@ const schema = z.object({
 type Form = Record<keyof z.infer<typeof schema>, string>;
 
 function CommissionPage() {
-  const { artist } = Route.useSearch();
+  const artist = Route.useSearch().artist ?? "";
   const [form, setForm] = useState<Form>({
     artistId: getArtist(artist) ? artist : "", style: getArtist(artist)?.styleTags[0] ?? "", description: "", budget: "", name: "", email: "",
   });
