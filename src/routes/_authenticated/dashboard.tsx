@@ -27,17 +27,18 @@ const STATUS_STYLES: Record<string, string> = {
 function DashboardPage() {
   const { user } = useSession();
   const queryClient = useQueryClient();
-  const userId = user!.id;
+  const userId = user?.id ?? "";
 
-  const profileQ = useQuery({ queryKey: ["artist", userId], queryFn: () => fetchArtistProfile(userId) });
-  const artworksQ = useQuery({ queryKey: ["my-artworks", userId], queryFn: () => fetchMyArtworks(userId) });
-  const requestsQ = useQuery({ queryKey: ["incoming-requests", userId], queryFn: () => fetchIncomingRequests(userId) });
+  const profileQ = useQuery({ queryKey: ["artist", userId], queryFn: () => fetchArtistProfile(userId), enabled: !!user });
+  const artworksQ = useQuery({ queryKey: ["my-artworks", userId], queryFn: () => fetchMyArtworks(userId), enabled: !!user });
+  const requestsQ = useQuery({ queryKey: ["incoming-requests", userId], queryFn: () => fetchIncomingRequests(userId), enabled: !!user });
   const nameQ = useQuery({
     queryKey: ["profile-name", userId],
     queryFn: async () => {
       const { data } = await supabase.from("profiles").select("display_name").eq("id", userId).single();
       return data?.display_name ?? "";
     },
+    enabled: !!user,
   });
 
   const [displayName, setDisplayName] = useState("");
@@ -107,6 +108,8 @@ function DashboardPage() {
   };
 
   const hasProfile = !!profileQ.data;
+
+  if (!user) return <main className="mx-auto max-w-5xl px-5 py-16 text-muted-foreground">Loading…</main>;
 
   return (
     <main className="mx-auto max-w-5xl px-5 py-10 space-y-14">

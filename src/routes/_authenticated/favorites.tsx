@@ -19,7 +19,7 @@ export const Route = createFileRoute("/_authenticated/favorites")({
 function FavoritesPage() {
   const { user } = useSession();
   const queryClient = useQueryClient();
-  const userId = user!.id;
+  const userId = user?.id ?? "";
 
   const favsQ = useQuery({
     queryKey: ["favorites", userId],

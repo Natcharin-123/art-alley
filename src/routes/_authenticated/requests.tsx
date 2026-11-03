@@ -25,9 +25,9 @@ const STATUS_LABEL: Record<string, string> = {
 function RequestsPage() {
   const { user } = useSession();
   const queryClient = useQueryClient();
-  const userId = user!.id;
+  const userId = user?.id ?? "";
 
-  const requestsQ = useQuery({ queryKey: ["my-requests", userId], queryFn: () => fetchMyRequests(userId) });
+  const requestsQ = useQuery({ queryKey: ["my-requests", userId], queryFn: () => fetchMyRequests(userId), enabled: !!user });
 
   const cancel = async (id: string) => {
     const { error } = await supabase
