@@ -3,8 +3,10 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { RequestThread } from "@/components/request-thread";
+import { InquiryList } from "@/components/inquiries";
 import { useSession } from "@/lib/auth";
 import { fetchMyRequests, formatTHB } from "@/lib/marketplace";
+import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/_authenticated/requests")({
   head: () => ({
@@ -16,16 +18,24 @@ export const Route = createFileRoute("/_authenticated/requests")({
   component: RequestsPage,
 });
 
-const STATUS_LABEL: Record<string, string> = {
-  pending: "Pending",
-  accepted: "Accepted",
-  declined: "Declined",
-  cancelled: "Cancelled",
+const STATUS_TEXT: Record<string, [string, string]> = {
+  pending: ["Pending", "รอดำเนินการ"],
+  accepted: ["Accepted", "รับงานแล้ว"],
+  declined: ["Declined", "ปฏิเสธ"],
+  cancelled: ["Cancelled", "ยกเลิก"],
+  draft: ["Draft", "ฉบับร่าง"],
+  published: ["Published", "เผยแพร่"],
+  unpublished: ["Unpublished", "ไม่เผยแพร่"],
+  new: ["New", "ใหม่"],
+  replied: ["Replied", "ตอบแล้ว"],
+  closed: ["Closed", "ปิดแล้ว"],
 };
+
 
 function RequestsPage() {
   const { user } = useSession();
   const queryClient = useQueryClient();
+  const { tx, tagName, locale } = useI18n();
   const userId = user?.id ?? "";
 
   const requestsQ = useQuery({ queryKey: ["my-requests", userId], queryFn: () => fetchMyRequests(userId), enabled: !!user });
@@ -35,22 +45,22 @@ function RequestsPage() {
       .from("commission_requests")
       .update({ status: "cancelled", updated_at: new Date().toISOString() })
       .eq("id", id);
-    if (error) { toast.error("Could not cancel the request"); return; }
-    toast.success("Request cancelled");
+    if (error) { toast.error(tx("Could not cancel the request", "ยกเลิกคำขอไม่สำเร็จ")); return; }
+    toast.success(tx("Request cancelled", "ยกเลิกคำขอแล้ว"));
     queryClient.invalidateQueries({ queryKey: ["my-requests", userId] });
   };
 
-  if (!user) return <main className="mx-auto max-w-3xl px-5 py-16 text-muted-foreground">Loading…</main>;
+  if (!user) return <main className="mx-auto max-w-3xl px-5 py-16 text-muted-foreground">{tx("Loading…", "กำลังโหลด…")}</main>;
 
   const requests = requestsQ.data ?? [];
   return (
     <main className="mx-auto max-w-3xl px-5 py-10">
-      <h1 className="font-display text-4xl">My commission requests</h1>
+      <h1 className="font-display text-4xl">{tx("My requests", "คำขอของฉัน")}</h1>
       {requestsQ.isLoading ? (
-        <p className="mt-6 text-muted-foreground">Loading…</p>
+        <p className="mt-6 text-muted-foreground">{tx("Loading…", "กำลังโหลด…")}</p>
       ) : requests.length === 0 ? (
         <p className="mt-6 text-muted-foreground">
-          You have not sent any requests yet. Find an artist who is open for commissions and send one from their profile.
+          {tx("You have not sent any commission requests yet. Use Find Your Artist to get started.", "คุณยังไม่ได้ส่งคำขอจ้างงาน เริ่มต้นได้ที่ ค้นหาศิลปินของคุณ")}
         </p>
       ) : (
         <ul className="mt-8 space-y-4">
@@ -58,25 +68,26 @@ function RequestsPage() {
             <li key={r.id} className="rounded-lg border border-border bg-card p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-medium">
-                  To <Link to="/artists/$id" params={{ id: r.artistId }} className="underline">{r.artistName}</Link>
+                  {tx("To", "ถึง")} <Link to="/artists/$id" params={{ id: r.artistId }} className="underline">{r.artistName}</Link>
                 </p>
-                <span className={r.status === "pending" ? "tag" : "tag tag-active"}>{STATUS_LABEL[r.status]}</span>
+                <span className={r.status === "pending" ? "tag" : "tag tag-active"}>{tx(...(STATUS_TEXT[r.status] ?? [r.status, r.status]))}</span>
               </div>
               <p className="mt-2 whitespace-pre-line text-sm">{r.description}</p>
               <p className="mt-2 text-sm text-muted-foreground">
-                Budget {formatTHB(r.budget)}{r.deadline && ` · deadline ${r.deadline}`} · sent {new Date(r.createdAt).toLocaleDateString()}
+                {tx("Budget", "งบประมาณ")} {formatTHB(r.budget)}{r.deadline && ` · ${tx("deadline", "กำหนดส่ง")} ${r.deadline}`} · {tx("sent", "ส่งเมื่อ")} {new Date(r.createdAt).toLocaleDateString(locale)}
               </p>
               {r.tags.length > 0 && (
-                <p className="mt-1 text-xs text-muted-foreground">Tags: {r.tags.map((t) => t.name).join(", ")}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{tx("Tags", "แท็ก")}: {r.tags.map((t) => tagName(t)).join(", ")}</p>
               )}
                 <RequestThread request={r} userId={userId} />
               {r.status === "pending" && (
-                <button type="button" onClick={() => cancel(r.id)} className="btn-ghost mt-4 !px-4 !py-1.5">Cancel request</button>
+                <button type="button" onClick={() => cancel(r.id)} className="btn-ghost mt-4 !px-4 !py-1.5">{tx("Cancel request", "ยกเลิกคำขอ")}</button>
               )}
             </li>
           ))}
         </ul>
       )}
+      <InquiryList role="customer" userId={userId} />
     </main>
   );
 }
