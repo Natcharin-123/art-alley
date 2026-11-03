@@ -2,12 +2,15 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { ImageIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useSession } from "@/lib/auth";
+import { useI18n } from "@/lib/i18n";
 import { formatTHB, type Artwork } from "@/lib/marketplace";
 
 export function SiteHeader() {
   const { user, loading } = useSession();
   const navigate = useNavigate();
+  const { t, lang, setLang } = useI18n();
   const nav = "text-sm text-muted-foreground hover:text-foreground transition-colors";
+  const act = { className: "!text-foreground font-medium" };
 
   const signOut = async () => {
     await supabase.auth.signOut();
@@ -17,30 +20,47 @@ export function SiteHeader() {
   return (
     <header className="border-b border-border bg-background/90 backdrop-blur sticky top-0 z-10">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-4">
-        <Link to="/" className="font-display text-xl">Online Art Marketplace</Link>
-        <nav className="flex flex-wrap items-center gap-5">
-          <Link to="/" className={nav} activeProps={{ className: "text-foreground" }} activeOptions={{ exact: true }}>Discover</Link>
-          <Link to="/match" className={nav} activeProps={{ className: "text-foreground" }}>Match by tags</Link>
+        <Link to="/" className="font-display text-xl text-primary">Online Art Marketplace</Link>
+        <nav className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <Link to="/explore" className={nav} activeProps={act}>{t("nav.explore")}</Link>
+          <Link to="/match" className={nav} activeProps={act}>{t("nav.find")}</Link>
+          <Link to="/artists" className={nav} activeProps={act} activeOptions={{ exact: true }}>{t("nav.artists")}</Link>
+          <Link to="/about" className={nav} activeProps={act}>{t("nav.how")}</Link>
           {user && (
             <>
-              <Link to="/favorites" className={nav} activeProps={{ className: "text-foreground" }}>Favorites</Link>
-              <Link to="/requests" className={nav} activeProps={{ className: "text-foreground" }}>My requests</Link>
-              <Link to="/dashboard" className={nav} activeProps={{ className: "text-foreground" }}>Artist studio</Link>
+              <Link to="/favorites" className={nav} activeProps={act}>{t("nav.favorites")}</Link>
+              <Link to="/requests" className={nav} activeProps={act}>{t("nav.requests")}</Link>
+              <Link to="/dashboard" className={nav} activeProps={act}>{t("nav.studio")}</Link>
             </>
           )}
           {!loading && (
             user ? (
-              <button type="button" onClick={signOut} className={nav}>Sign out</button>
+              <button type="button" onClick={signOut} className={nav}>{t("nav.logout")}</button>
             ) : (
-              <Link to="/auth" className="btn-primary !px-4 !py-1.5">Sign in</Link>
+              <Link to="/auth" className="btn-primary !px-4 !py-1.5">{t("nav.login")}</Link>
             )
           )}
+          <div className="flex rounded-full border border-border text-xs" role="group" aria-label="Language">
+            {(["th", "en"] as const).map((l) => (
+              <button key={l} type="button" onClick={() => setLang(l)} aria-pressed={lang === l}
+                className={`rounded-full px-2.5 py-1 ${lang === l ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>
+                {l.toUpperCase()}
+              </button>
+            ))}
+          </div>
         </nav>
       </div>
-      <div className="bg-secondary text-secondary-foreground text-center text-xs py-1.5 px-4">
-        University demo · no real purchases or payments · a proposed 15% platform commission is shown for information only
-      </div>
+      <div className="bg-secondary text-secondary-foreground text-center text-xs py-1.5 px-4">{t("banner")}</div>
     </header>
+  );
+}
+
+export function SiteFooter() {
+  const { t } = useI18n();
+  return (
+    <footer className="mt-16 border-t border-border">
+      <div className="mx-auto max-w-6xl px-5 py-8 text-sm text-muted-foreground">{t("footer.note")}</div>
+    </footer>
   );
 }
 
