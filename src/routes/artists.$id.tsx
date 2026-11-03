@@ -53,7 +53,7 @@ function ArtistPage() {
   if (profileQ.isLoading) return <main className="mx-auto max-w-5xl px-5 py-16 text-muted-foreground">Loading…</main>;
 
   const profile = profileQ.data;
-  const displayName = profile?.displayName || nameQ.data;
+  const displayName = profile?.displayName || nameQ.data || "Unnamed artist";
   if (!profile && !nameQ.data) {
     return (
       <main className="mx-auto max-w-xl px-5 py-16 text-center">

@@ -42,7 +42,7 @@ function CommissionPage() {
   const [budget, setBudget] = useState("");
   const [deadline, setDeadline] = useState("");
   const [tagIds, setTagIds] = useState<string[]>([]);
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [errors, setErrors] = useState<{ description?: string; budget?: string }>({});
   const [busy, setBusy] = useState(false);
 
   if (!artistId) {
@@ -62,8 +62,11 @@ function CommissionPage() {
     e.preventDefault();
     const check = schema.safeParse({ description, budget, deadline });
     if (!check.success) {
-      const errs: Record<string, string> = {};
-      check.error.issues.forEach((i) => { const k = String(i.path[0]); errs[k] ??= i.message; });
+      const errs: { description?: string; budget?: string } = {};
+      check.error.issues.forEach((i) => {
+        const k = i.path[0] === "budget" ? "budget" : "description";
+        errs[k] ??= i.message;
+      });
       setErrors(errs);
       return;
     }
