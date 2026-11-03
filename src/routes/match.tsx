@@ -5,9 +5,9 @@ import { matchArtists } from "@/lib/matching";
 import { Tag } from "@/components/site";
 
 export const Route = createFileRoute("/match")({
-  validateSearch: (s: Record<string, unknown>): { tags?: string[]; budget?: number } => ({
-    tags: Array.isArray(s.tags) ? s.tags.filter((t): t is string => typeof t === "string") : undefined,
-    budget: typeof s.budget === "number" && s.budget > 0 ? s.budget : undefined,
+  validateSearch: (s: Record<string, unknown>): { tags?: string[] | undefined; budget?: number | undefined } => ({
+    tags: Array.isArray(s["tags"]) ? s["tags"].filter((t): t is string => typeof t === "string") : undefined,
+    budget: typeof s["budget"] === "number" && s["budget"] > 0 ? s["budget"] : undefined,
   }),
   head: () => ({
     meta: [

@@ -4,7 +4,7 @@ import { z } from "zod";
 import { ARTISTS, STYLE_TAGS, formatTHB, getArtist, tagLabel } from "@/lib/data";
 
 export const Route = createFileRoute("/commission")({
-  validateSearch: (s: Record<string, unknown>): { artist?: string } => ({ artist: typeof s.artist === "string" ? s.artist : undefined }),
+  validateSearch: (s: Record<string, unknown>): { artist?: string | undefined } => ({ artist: typeof s["artist"] === "string" ? s["artist"] : undefined }),
   head: () => ({
     meta: [
       { title: "Commission Request — Online Art Marketplace (Demo)" },
