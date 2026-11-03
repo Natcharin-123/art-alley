@@ -125,7 +125,7 @@ export function AvailabilityBadge({ value }: { value: Availability }) {
 
 export function PortfolioLabel() {
   const { tx } = useI18n();
-  return <span className="rounded-full border border-border px-2.5 py-0.5 text-[11px] uppercase tracking-wider text-muted-foreground">{tx("Portfolio only", "ผลงานในพอร์ต")}</span>;
+  return <span className="rounded-full border border-border px-2.5 py-0.5 text-[11px] uppercase tracking-wider text-muted-foreground">{tx("Portfolio only", "ผลงานสำหรับแสดงเท่านั้น")}</span>;
 }
 
 export function ArtworkCard({ a, imageUrl }: { a: Artwork; imageUrl?: string | undefined }) {

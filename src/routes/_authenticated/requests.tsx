@@ -39,7 +39,7 @@ const STATUS_TEXT: Record<string, [string, string]> = {
 function RequestsPage() {
   const { user } = useSession();
   const queryClient = useQueryClient();
-  const { tx, tagName, locale } = useI18n();
+  const { tx, tagName, locale, fmtDate } = useI18n();
   const userId = user?.id ?? "";
 
   const requestsQ = useQuery({ queryKey: ["my-requests", userId], queryFn: () => fetchMyRequests(userId), enabled: !!user });
@@ -55,7 +55,7 @@ function RequestsPage() {
   };
 
   const confirmReceived = async (id: string) => {
-    if (!window.confirm(tx("Confirm you received the finished commission? This cannot be undone.", "ยืนยันว่าได้รับงานจ้างที่เสร็จแล้ว? ไม่สามารถย้อนกลับได้"))) return;
+    if (!window.confirm(tx("Confirm you received the finished commission? This cannot be undone.", "ยืนยันว่าได้รับงานวาดตามสั่งที่เสร็จแล้ว? ไม่สามารถย้อนกลับได้"))) return;
     const { error } = await supabase.from("commission_requests").update({ status: "completed", updated_at: new Date().toISOString() }).eq("id", id);
     if (error) { toast.error(tx("Could not update the request", "อัปเดตคำขอไม่สำเร็จ")); return; }
     toast.success(tx("Marked as completed", "ยืนยันเสร็จสมบูรณ์แล้ว"));
@@ -86,7 +86,7 @@ function RequestsPage() {
               </div>
               <p className="mt-2 whitespace-pre-line text-sm">{r.description}</p>
               <p className="mt-2 text-sm text-muted-foreground">
-                {tx("Budget", "งบประมาณ")} {formatTHB(r.budget)}{r.deadline && ` · ${tx("deadline", "กำหนดส่ง")} ${r.deadline}`} · {tx("sent", "ส่งเมื่อ")} {new Date(r.createdAt).toLocaleDateString(locale)}
+                {tx("Budget", "งบประมาณ")} {formatTHB(r.budget)}{r.deadline && ` · ${tx("deadline", "กำหนดส่ง")} ${fmtDate(r.deadline)}`} · {tx("sent", "ส่งเมื่อ")} {fmtDate(r.createdAt)}
               </p>
               {r.tags.length > 0 && (
                 <p className="mt-1 text-xs text-muted-foreground">{tx("Tags", "แท็ก")}: {r.tags.map((t) => tagName(t)).join(", ")}</p>

@@ -137,5 +137,15 @@ export function useI18n() {
   /** Localized predefined tag label. */
   const tagName = (tag: { name: string; nameTh?: string | null | undefined }) => (lang === "th" && tag.nameTh ? tag.nameTh : tag.name);
   const locale = lang === "th" ? "th-TH" : "en-US";
-  return { lang, setLang, t, tx, tagName, locale };
+  const dateLocale = lang === "th" ? "th-TH" : "en-GB";
+  /** "20 พ.ย. 2569" / "20 Nov 2026". Date-only strings (YYYY-MM-DD) are shown as stored, without timezone shift. */
+  const fmtDate = (v: string | null | undefined) => {
+    if (!v) return "";
+    const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(v);
+    const d = new Date(dateOnly ? `${v}T00:00:00Z` : v);
+    return d.toLocaleDateString(dateLocale, { day: "numeric", month: "short", year: "numeric", ...(dateOnly ? { timeZone: "UTC" } : {}) });
+  };
+  const fmtDateTime = (v: string) =>
+    `${fmtDate(v)} ${new Date(v).toLocaleTimeString(dateLocale, { hour: "2-digit", minute: "2-digit" })}`;
+  return { lang, setLang, t, tx, tagName, locale, fmtDate, fmtDateTime };
 }

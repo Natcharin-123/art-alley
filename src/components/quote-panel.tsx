@@ -6,7 +6,7 @@ import { useI18n } from "@/lib/i18n";
 
 /** Structured quote: artist proposes price + deadline, customer agrees. Rules are enforced by the database. */
 export function QuotePanel({ request: r, role, onChanged }: { request: CommissionRequest; role: "artist" | "customer"; onChanged: () => void }) {
-  const { tx } = useI18n();
+  const { tx, fmtDate } = useI18n();
   const [editing, setEditing] = useState(false);
   const [price, setPrice] = useState(r.quotePrice ? String(r.quotePrice) : String(r.budget));
   const [deadline, setDeadline] = useState(r.quoteDeadline ?? "");
@@ -50,7 +50,7 @@ export function QuotePanel({ request: r, role, onChanged }: { request: Commissio
   return (
     <div className="mt-4 rounded-md border border-border bg-secondary/40 p-4 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="font-medium">{tx("Final quote", "ใบเสนอราคาสุดท้าย")}</p>
+        <p className="font-medium">{tx("Final quote", "ใบเสนอราคา")}</p>
         <span className={r.quoteStatus === "agreed" ? "tag tag-active" : "tag"}>{statusText}</span>
       </div>
       <p className="mt-1 text-xs text-muted-foreground">
@@ -59,7 +59,7 @@ export function QuotePanel({ request: r, role, onChanged }: { request: Commissio
       {r.quotePrice != null && (
         <p className="mt-2">
           {r.quoteStatus === "agreed" ? tx("Agreed price", "ราคาที่ตกลง") : tx("Proposed price", "ราคาที่เสนอ")}: <strong>{formatTHB(r.quotePrice)}</strong>
-          {" · "}{tx("Deadline", "กำหนดส่ง")}: <strong>{r.quoteDeadline ?? tx("not set", "ไม่ระบุ")}</strong>
+          {" · "}{tx("Deadline", "กำหนดส่ง")}: <strong>{r.quoteDeadline ? fmtDate(r.quoteDeadline) : tx("not set", "ไม่ระบุ")}</strong>
         </p>
       )}
       {pending && role === "artist" && r.quoteStatus === "none" && !editing && (

@@ -14,7 +14,7 @@ const STATUS: Record<PurchaseInquiry["status"], [string, string]> = {
 
 /** Purchase inquiries — never a sale or payment. Artists see incoming, customers see sent. */
 export function InquiryList({ role, userId }: { role: "artist" | "customer"; userId: string }) {
-  const { tx, locale } = useI18n();
+  const { tx, locale, fmtDateTime } = useI18n();
   const qc = useQueryClient();
   const key = ["inquiries", role, userId];
   const q = useQuery({ queryKey: key, queryFn: () => fetchInquiries(role === "artist" ? "artist_id" : "customer_id", userId), enabled: !!userId });
@@ -50,7 +50,7 @@ export function InquiryList({ role, userId }: { role: "artist" | "customer"; use
               <p className="mt-2 whitespace-pre-line text-sm">{i.message}</p>
               <p className="mt-2 text-xs text-muted-foreground">
                 {i.contact && <>{tx("Contact", "ช่องทางติดต่อ")}: {i.contact} · </>}
-                {new Date(i.createdAt).toLocaleString(locale)}
+                {fmtDateTime(i.createdAt)}
               </p>
               {role === "artist" && (
                 <div className="mt-3 flex flex-wrap gap-2">
@@ -68,7 +68,7 @@ export function InquiryList({ role, userId }: { role: "artist" | "customer"; use
 
 /** Form on an artwork page to send a purchase inquiry. */
 export function InquiryForm({ artworkId, artistId, customerId, onDone }: { artworkId: string; artistId: string; customerId: string; onDone: () => void }) {
-  const { tx } = useI18n();
+  const { tx, fmtDateTime } = useI18n();
   const qc = useQueryClient();
   const [message, setMessage] = useState("");
   const [contact, setContact] = useState("");
@@ -103,7 +103,7 @@ export function InquiryForm({ artworkId, artistId, customerId, onDone }: { artwo
         <label className="label" htmlFor="inq-contact">{tx("How should the artist contact you? (optional)", "ช่องทางให้ศิลปินติดต่อกลับ (ไม่บังคับ)")}</label>
         <input id="inq-contact" className="field" maxLength={200} value={contact} onChange={(e) => setContact(e.target.value)} placeholder={tx("Email, LINE ID or phone", "อีเมล ไลน์ไอดี หรือเบอร์โทร")} />
       </div>
-      <button type="submit" className="btn-primary w-full" disabled={busy}>{busy ? tx("Sending…", "กำลังส่ง…") : tx("Send inquiry", "ส่งคำถาม")}</button>
+      <button type="submit" className="btn-primary w-full" disabled={busy}>{busy ? tx("Sending…", "กำลังส่ง…") : tx("Send inquiry", "สอบถามเกี่ยวกับผลงาน")}</button>
       <p className="text-center text-xs text-muted-foreground">{tx("No payment is taken. The artist will reply with details.", "ไม่มีการชำระเงิน ศิลปินจะติดต่อกลับพร้อมรายละเอียด")}</p>
     </form>
   );

@@ -46,7 +46,7 @@ const STATUS_STYLES: Record<string, string> = {
 function DashboardPage() {
   const { user } = useSession();
   const queryClient = useQueryClient();
-  const { tx, tagName, locale } = useI18n();
+  const { tx, tagName, locale, fmtDate } = useI18n();
   const userId = user?.id ?? "";
 
   const profileQ = useQuery({ queryKey: ["artist", userId], queryFn: () => fetchArtistProfile(userId), enabled: !!user });
@@ -135,7 +135,7 @@ function DashboardPage() {
       .update({ status, updated_at: new Date().toISOString() })
       .eq("id", req.id);
     if (error) { toast.error(tx("Could not update the request", "อัปเดตคำขอไม่สำเร็จ")); return; }
-    toast.success(status === "delivered" ? tx("Marked as delivered", "แจ้งส่งมอบแล้ว") : status === "accepted" ? tx("Request accepted", "รับงานแล้ว") : tx("Request declined", "ปฏิเสธคำขอแล้ว"));
+    toast.success(status === "delivered" ? tx("Marked as delivered", "ยืนยันการส่งมอบงานแล้ว") : status === "accepted" ? tx("Request accepted", "รับงานแล้ว") : tx("Request declined", "ปฏิเสธคำขอแล้ว"));
     queryClient.invalidateQueries({ queryKey: ["incoming-requests", userId] });
   };
 
@@ -191,7 +191,7 @@ function DashboardPage() {
           <p className="text-xs text-muted-foreground">{tx("Find Your Artist uses these types, tags and your starting price for rule-based matching.", "ค้นหาศิลปินของคุณใช้ประเภท แท็ก และราคาเริ่มต้นเหล่านี้ในการจับคู่ตามกฎ")}</p>
           <div className="flex items-center gap-3">
             <input id="co" type="checkbox" className="h-4 w-4" checked={commissionOpen} onChange={(e) => setCommissionOpen(e.target.checked)} />
-            <label htmlFor="co" className="text-sm">{tx("I am open for commission requests", "ฉันเปิดรับงานจ้าง")}</label>
+            <label htmlFor="co" className="text-sm">{tx("I am open for commission requests", "ฉันเปิดรับงานวาดตามสั่ง")}</label>
           </div>
           {commissionOpen && (
             <div>
@@ -227,7 +227,7 @@ function DashboardPage() {
               <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
                 <div>
                   <p className="font-medium">{a.title}</p>
-                  <p className="text-sm text-muted-foreground">{a.purpose === "portfolio" ? tx("Portfolio only", "ผลงานในพอร์ต") : formatTHB(a.price)} · <span className={STATUS_STYLES[a.status]}>{tx(...(STATUS_TEXT[a.status] ?? [a.status, a.status]))}</span></p>
+                  <p className="text-sm text-muted-foreground">{a.purpose === "portfolio" ? tx("Portfolio only", "ผลงานสำหรับแสดงเท่านั้น") : formatTHB(a.price)} · <span className={STATUS_STYLES[a.status]}>{tx(...(STATUS_TEXT[a.status] ?? [a.status, a.status]))}</span></p>
                 </div>
                 <div className="flex flex-wrap gap-2 text-sm">
                   <Link to="/edit/$id" params={{ id: a.id }} className="btn-ghost !px-3 !py-1.5">{tx("Edit", "แก้ไข")}</Link>
@@ -249,7 +249,7 @@ function DashboardPage() {
         {requestsQ.isLoading ? (
           <p className="mt-4 text-muted-foreground">{tx("Loading…", "กำลังโหลด…")}</p>
         ) : (requestsQ.data ?? []).length === 0 ? (
-          <p className="mt-4 text-muted-foreground">{tx("No requests yet. Open your profile for commissions to receive them.", "ยังไม่มีคำขอ เปิดรับงานจ้างในโปรไฟล์เพื่อรับคำขอ")}</p>
+          <p className="mt-4 text-muted-foreground">{tx("No requests yet. Open your profile for commissions to receive them.", "ยังไม่มีคำขอ เปิดรับงานวาดตามสั่งในโปรไฟล์เพื่อรับคำขอ")}</p>
         ) : (
           <ul className="mt-6 space-y-4">
             {(requestsQ.data ?? []).map((r) => (
@@ -260,7 +260,7 @@ function DashboardPage() {
                 </div>
                 <p className="mt-2 whitespace-pre-line text-sm">{r.description}</p>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  {tx("Budget", "งบประมาณ")} {formatTHB(r.budget)}{r.deadline && ` · ${tx("deadline", "กำหนดส่ง")} ${r.deadline}`}
+                  {tx("Budget", "งบประมาณ")} {formatTHB(r.budget)}{r.deadline && ` · ${tx("deadline", "กำหนดส่ง")} ${fmtDate(r.deadline)}`}
                 </p>
                 {r.tags.length > 0 && (
                   <p className="mt-1 text-xs text-muted-foreground">{tx("Tags", "แท็ก")}: {r.tags.map((t) => tagName(t)).join(", ")}</p>
@@ -268,7 +268,7 @@ function DashboardPage() {
                 <QuotePanel request={r} role="artist" onChanged={() => queryClient.invalidateQueries({ queryKey: ["incoming-requests", userId] })} />
                 <RequestThread request={r} userId={userId} />
                 {r.status === "accepted" && (
-                  <button type="button" onClick={() => respond(r, "delivered")} className="btn-primary mt-4 !px-4 !py-1.5">{tx("Mark as delivered", "แจ้งว่าส่งมอบงานแล้ว")}</button>
+                  <button type="button" onClick={() => respond(r, "delivered")} className="btn-primary mt-4 !px-4 !py-1.5">{tx("Mark as delivered", "ยืนยันการส่งมอบงาน")}</button>
                 )}
                 {r.status === "pending" && (
                   <div className="mt-4 flex gap-2">
