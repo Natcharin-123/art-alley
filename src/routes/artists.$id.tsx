@@ -5,6 +5,7 @@ import { fetchArtistProfile, formatTHB, signedUrlMap, type Artwork } from "@/lib
 import { ArtworkCard, TagPill } from "@/components/site";
 import { useSession } from "@/lib/auth";
 import { parseMatchSearch } from "@/lib/match-search";
+import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/artists/$id")({
   validateSearch: parseMatchSearch,
@@ -23,6 +24,7 @@ function ArtistPage() {
   const { id } = Route.useParams();
   const { user } = useSession();
   const carry = Route.useSearch();
+  const { t } = useI18n();
 
   const profileQ = useQuery({ queryKey: ["artist", id], queryFn: () => fetchArtistProfile(id) });
   const nameQ = useQuery({
@@ -67,33 +69,57 @@ function ArtistPage() {
   }
 
   const artworks = (artworksQ.data ?? []).map((a) => ({ ...a, artistName: displayName }));
+  const specialties = [...new Map(artworks.flatMap((a) => a.tags).map((x) => [x.id, x])).values()];
+  const startingPrice = profile?.commissionMin ?? (artworks.length ? Math.min(...artworks.map((a) => a.price)) : null);
+  const lead = artworks[0];
   return (
-    <main className="mx-auto max-w-6xl px-5 py-10">
-      <section className="mb-10 max-w-2xl">
-        <h1 className="font-display text-4xl md:text-5xl leading-tight">{displayName}</h1>
-        {profile?.city && <p className="mt-1 text-sm text-muted-foreground">{profile.city}</p>}
-        {profile?.bio && <p className="mt-4 whitespace-pre-line text-muted-foreground">{profile.bio}</p>}
-        <div className="mt-5 flex flex-wrap items-center gap-3">
-          {profile?.commissionOpen ? (
-            <>
-              <span className="tag tag-active">Open for commissions</span>
-              {profile.commissionMin !== null && <span className="text-sm text-muted-foreground">from {formatTHB(profile.commissionMin)}</span>}
-              {user?.id !== id && (
-                <Link to="/commission" search={{ artist: id, tags: carry.tags, type: carry.type, budget: carry.max ?? carry.min }} className="btn-primary">Request a commission</Link>
-              )}
-            </>
-          ) : (
-            <span className="tag">Not currently taking commissions</span>
+    <main>
+      <section className="mx-auto grid max-w-7xl gap-12 px-5 pt-12 pb-16 lg:grid-cols-[1fr_1.1fr] lg:items-end lg:px-8">
+        <div>
+          <p className="eyebrow">{profile?.city || t("artist.portfolio")}</p>
+          <h1 className="mt-5 font-display text-[clamp(3rem,7vw,6rem)] leading-[0.95] tracking-tight">{displayName}</h1>
+          {specialties.length > 0 && (
+            <div className="mt-8">
+              <p className="label">{t("artist.specialties")}</p>
+              <div className="flex flex-wrap gap-1.5">{specialties.map((x) => <TagPill key={x.id} name={x.name} active={!!carry.tags?.includes(x.id)} />)}</div>
+            </div>
           )}
+          <div className="mt-8 flex flex-wrap items-center gap-6 border-t border-border pt-8">
+            <div>
+              <p className="label !mb-1">{t("artist.starting")}</p>
+              <p className="font-display text-3xl">{startingPrice !== null ? formatTHB(startingPrice) : t("match.priceUnknown")}</p>
+            </div>
+            {profile?.commissionOpen ? (
+              user?.id !== id && (
+                <Link to="/commission" search={{ artist: id, tags: carry.tags, type: carry.type, budget: carry.max ?? carry.min }} className="btn-primary !px-8 !py-4 text-base">{t("artist.request")}</Link>
+              )
+            ) : (
+              <span className="tag">{t("artists.closed")}</span>
+            )}
+          </div>
+        </div>
+        <div className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-2xl bg-secondary p-8">
+          {lead && urlsQ.data?.[lead.imagePath] ? (
+            <img src={urlsQ.data[lead.imagePath]} alt={lead.title} className="max-h-full max-w-full object-contain shadow-[0_30px_60px_-25px_color-mix(in_oklab,var(--foreground)_50%,transparent)]" />
+          ) : <span className="font-display text-2xl italic text-muted-foreground">{t("artist.portfolio")}</span>}
         </div>
       </section>
 
-      <section>
-        <h2 className="font-display text-2xl">Published work</h2>
+      {profile?.bio && (
+        <section className="bg-secondary/60">
+          <div className="mx-auto grid max-w-7xl gap-6 px-5 py-16 md:grid-cols-[1fr_2fr] lg:px-8">
+            <h2 className="font-display text-3xl">{t("artist.about")}</h2>
+            <p className="whitespace-pre-line text-lg leading-relaxed">{profile.bio}</p>
+          </div>
+        </section>
+      )}
+
+      <section className="mx-auto max-w-7xl px-5 py-16 lg:px-8">
+        <h2 className="section-title">{t("artist.portfolio")}</h2>
         {artworks.length === 0 ? (
-          <p className="mt-4 text-muted-foreground">This artist has not published any artwork yet.</p>
+          <p className="mt-6 text-muted-foreground">{t("artist.noWork")}</p>
         ) : (
-          <div className="mt-6 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-10 grid grid-cols-2 gap-x-5 gap-y-12 lg:grid-cols-3 lg:gap-x-8">
             {artworks.map((a) => <ArtworkCard key={a.id} a={a} imageUrl={urlsQ.data?.[a.imagePath]} />)}
           </div>
         )}

@@ -7,6 +7,8 @@
 - [x] Direct Artist Search page
 - [x] Customer ↔ artist discussion on each request before acceptance
 
+- [x] Editorial redesign: colours, fonts, header/mobile menu, homepage sections, artist portfolio page, artwork cards, restyled match/explore/search pages
+
 ## Open (later stages, not yet built)
 - [ ] Thai translation of remaining pages (artwork/artist detail, forms, dashboards, sign-in)
 - [ ] "Demo Placeholder" artwork cards and clearly labeled sample data (Stage 5)

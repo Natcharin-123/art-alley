@@ -52,16 +52,17 @@ function MatchPage() {
   const badRange = search.min !== undefined && search.max !== undefined && search.min > search.max;
 
   return (
-    <main className="mx-auto max-w-6xl px-5 py-10">
+    <main className="mx-auto max-w-7xl px-5 py-14 lg:px-8">
       <section className="mb-8 max-w-2xl">
-        <h1 className="font-display text-4xl md:text-5xl leading-tight">{t("match.title")}</h1>
+        <p className="eyebrow">{t("home.findEyebrow")}</p>
+        <h1 className="mt-4 font-display text-[clamp(3rem,6vw,5.5rem)] leading-[0.95] tracking-tight">{t("match.title")}</h1>
         <p className="mt-3 text-muted-foreground">{t("match.sub")}</p>
         <p className="mt-2 text-sm">
           {t("match.knowArtist")} <Link to="/artists" className="underline text-primary">{t("nav.artists")}</Link>
         </p>
       </section>
 
-      <div className="rounded-lg border border-border bg-card p-5 space-y-5">
+      <div className="rounded-2xl bg-secondary/60 p-6 md:p-8 space-y-6">
         <div>
           <p className="label">{t("match.type")}</p>
           <div className="flex flex-wrap gap-1.5" role="group">
@@ -102,9 +103,9 @@ function MatchPage() {
         {artistsQ.isLoading ? (
           <p className="text-muted-foreground">…</p>
         ) : open.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-border p-10 text-center text-muted-foreground">{t("match.noArtists")}</p>
+          <p className="rounded-2xl border border-dashed border-border p-10 text-center text-muted-foreground">{t("match.noArtists")}</p>
         ) : matches.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-border p-10 text-center">
+          <div className="rounded-2xl border border-dashed border-border p-10 text-center">
             <p className="font-display text-xl">{t("match.none")}</p>
             <p className="mt-2 text-sm text-muted-foreground">{t("match.noneHint")}</p>
           </div>
@@ -116,12 +117,12 @@ function MatchPage() {
                 const a = m.artist;
                 const cover = a.coverPath ? urlsQ.data?.[a.coverPath] : undefined;
                 return (
-                  <li key={a.id} className="grid gap-4 rounded-lg border border-border bg-card p-4 sm:grid-cols-[120px_1fr_auto] sm:items-center">
-                    <div className="aspect-square overflow-hidden rounded-md bg-muted">
+                  <li key={a.id} className="grid gap-6 rounded-2xl border border-border bg-card p-5 sm:grid-cols-[160px_minmax(0,1fr)_auto] sm:items-center">
+                    <div className="aspect-square overflow-hidden rounded-xl bg-secondary">
                       {cover ? <img src={cover} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-muted-foreground"><ImageIcon className="h-8 w-8" aria-hidden /></div>}
                     </div>
                     <div>
-                      <h2 className="font-display text-xl">{a.name}</h2>
+                      <h2 className="font-display text-3xl">{a.name}</h2>
                       <p className="text-sm text-muted-foreground">
                         {a.startingPrice !== null ? `${t("match.from")} ${formatTHB(a.startingPrice)}` : t("match.priceUnknown")}
                         {a.artTypes.length > 0 && ` · ${a.artTypes.map((x) => t(`match.${x}`)).join(" / ")}`}
