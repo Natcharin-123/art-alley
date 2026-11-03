@@ -26,6 +26,8 @@ const STATUS_TEXT: Record<string, [string, string]> = {
   accepted: ["Accepted", "รับงานแล้ว"],
   declined: ["Declined", "ปฏิเสธ"],
   cancelled: ["Cancelled", "ยกเลิก"],
+  delivered: ["Delivered — awaiting confirmation", "ส่งมอบแล้ว — รอยืนยัน"],
+  completed: ["Completed", "เสร็จสมบูรณ์"],
   draft: ["Draft", "ฉบับร่าง"],
   published: ["Published", "เผยแพร่"],
   unpublished: ["Unpublished", "ไม่เผยแพร่"],
@@ -114,13 +116,13 @@ function DashboardPage() {
     queryClient.invalidateQueries({ queryKey: ["my-artworks", userId] });
   };
 
-  const respond = async (req: CommissionRequest, status: "accepted" | "declined") => {
+  const respond = async (req: CommissionRequest, status: "accepted" | "declined" | "delivered") => {
     const { error } = await supabase
       .from("commission_requests")
       .update({ status, updated_at: new Date().toISOString() })
       .eq("id", req.id);
     if (error) { toast.error(tx("Could not update the request", "อัปเดตคำขอไม่สำเร็จ")); return; }
-    toast.success(status === "accepted" ? tx("Request accepted", "รับงานแล้ว") : tx("Request declined", "ปฏิเสธคำขอแล้ว"));
+    toast.success(status === "delivered" ? tx("Marked as delivered", "แจ้งส่งมอบแล้ว") : status === "accepted" ? tx("Request accepted", "รับงานแล้ว") : tx("Request declined", "ปฏิเสธคำขอแล้ว"));
     queryClient.invalidateQueries({ queryKey: ["incoming-requests", userId] });
   };
 
@@ -226,6 +228,9 @@ function DashboardPage() {
                   <p className="mt-1 text-xs text-muted-foreground">{tx("Tags", "แท็ก")}: {r.tags.map((t) => tagName(t)).join(", ")}</p>
                 )}
                 <RequestThread request={r} userId={userId} />
+                {r.status === "accepted" && (
+                  <button type="button" onClick={() => respond(r, "delivered")} className="btn-primary mt-4 !px-4 !py-1.5">{tx("Mark as delivered", "แจ้งว่าส่งมอบงานแล้ว")}</button>
+                )}
                 {r.status === "pending" && (
                   <div className="mt-4 flex gap-2">
                     <button type="button" onClick={() => respond(r, "accepted")} className="btn-primary !px-4 !py-1.5">{tx("Accept", "รับงาน")}</button>

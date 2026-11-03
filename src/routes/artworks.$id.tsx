@@ -62,7 +62,7 @@ function ArtworkPage() {
       ? await supabase.from("favorites").delete().eq("user_id", user.id).eq("artwork_id", id)
       : await supabase.from("favorites").insert({ user_id: user.id, artwork_id: id });
     if (error) toast.error(tx("Could not update favorites", "อัปเดตรายการโปรดไม่สำเร็จ"));
-    else queryClient.invalidateQueries({ queryKey: ["favorite", user.id, id] });
+    else { queryClient.invalidateQueries({ queryKey: ["favorite", user.id, id] }); queryClient.invalidateQueries({ queryKey: ["fav-ids", "artwork", user.id] }); }
   };
 
   const artist = artistQ.data;

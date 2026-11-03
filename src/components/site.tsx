@@ -1,3 +1,4 @@
+import { HeartButton } from "@/components/favorites";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { ImageIcon, Menu, X } from "lucide-react";
@@ -135,6 +136,7 @@ export function ArtworkCard({ a, imageUrl }: { a: Artwork; imageUrl?: string | u
           {kind && <span className="rounded-full bg-card/90 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider">{tagName(kind)}</span>}
           {a.isDemo && <DemoBadge />}
         </span>
+        <HeartButton kind="artwork" id={a.id} className="absolute right-3 top-3" />
         {a.availability !== "available" && <span className="absolute bottom-3 right-3"><AvailabilityBadge value={a.availability} /></span>}
       </div>
       <p className="eyebrow mt-4">{a.artistName}</p>
