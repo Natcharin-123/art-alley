@@ -13,7 +13,7 @@ const DELIVERY: Record<string, [string, string]> = {
 
 /** Extra request details + discussion thread shared by customer and artist. */
 export function RequestThread({ request, userId }: { request: CommissionRequest; userId: string }) {
-  const { tx, locale } = useI18n();
+  const { tx, locale, fmtDateTime } = useI18n();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [body, setBody] = useState("");
@@ -65,7 +65,7 @@ export function RequestThread({ request, userId }: { request: CommissionRequest;
               {msgsQ.data!.map((m) => (
                 <li key={m.id} className={m.senderId === userId ? "text-right" : ""}>
                   <span className={`inline-block max-w-[85%] rounded-2xl px-3 py-2 text-left ${m.senderId === userId ? "bg-primary text-primary-foreground" : "bg-secondary"}`}>
-                    <span className="block text-xs opacity-75">{m.senderName} · {new Date(m.createdAt).toLocaleString(locale)}</span>
+                    <span className="block text-xs opacity-75">{m.senderName} · {fmtDateTime(m.createdAt)}</span>
                     <span className="whitespace-pre-line break-words">{m.body}</span>
                   </span>
                 </li>

@@ -127,7 +127,7 @@ function ArtworkPage() {
           )}
           {artist?.commissionOpen && (
             <p className="mt-4 text-sm text-muted-foreground">
-              {tx("This artist accepts commissions", "ศิลปินคนนี้เปิดรับงานจ้าง")}{artist.commissionMin !== null && ` (${tx("from", "เริ่มต้น")} ${formatTHB(artist.commissionMin)})`}
+              {tx("This artist accepts commissions", "ศิลปินคนนี้เปิดรับงานวาดตามสั่ง")}{artist.commissionMin !== null && ` (${tx("from", "เริ่มต้น")} ${formatTHB(artist.commissionMin)})`}
             </p>
           )}
           <p className="mt-6 border-t border-border pt-6 text-xs text-muted-foreground">

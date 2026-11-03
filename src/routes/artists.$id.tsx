@@ -86,7 +86,7 @@ function ArtistPage() {
           <h1 className="mt-5 font-display text-[clamp(3rem,7vw,6rem)] leading-[0.95] tracking-tight">{displayName}</h1>
           <div className="mt-5 flex flex-wrap items-center gap-4">
             <HeartButton kind="artist" id={id} withLabel />
-            {avg !== null && <span className="flex items-center gap-2 text-sm"><Stars value={avg} /> {avg.toFixed(1)} · {tx(`${reviewsQ.data!.length} commission review(s)`, `${reviewsQ.data!.length} รีวิวงานจ้าง`)}</span>}
+            {avg !== null && <span className="flex items-center gap-2 text-sm"><Stars value={avg} /> {avg.toFixed(1)} · {tx(`${reviewsQ.data!.length} commission review(s)`, `${reviewsQ.data!.length} รีวิวงานวาดตามสั่ง`)}</span>}
           </div>
           {specialties.length > 0 && (
             <div className="mt-8">

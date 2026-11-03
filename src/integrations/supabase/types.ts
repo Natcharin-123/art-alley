@@ -206,6 +206,7 @@ export type Database = {
           delivery_method: string | null
           description: string
           id: string
+          is_test: boolean
           quote_agreed_at: string | null
           quote_deadline: string | null
           quote_price: number | null
@@ -225,6 +226,7 @@ export type Database = {
           delivery_method?: string | null
           description: string
           id?: string
+          is_test?: boolean
           quote_agreed_at?: string | null
           quote_deadline?: string | null
           quote_price?: number | null
@@ -244,6 +246,7 @@ export type Database = {
           delivery_method?: string | null
           description?: string
           id?: string
+          is_test?: boolean
           quote_agreed_at?: string | null
           quote_deadline?: string | null
           quote_price?: number | null
@@ -461,6 +464,7 @@ export type Database = {
           created_at: string
           customer_id: string
           id: string
+          is_test: boolean
           rating: number
           request_id: string
           updated_at: string
@@ -471,6 +475,7 @@ export type Database = {
           created_at?: string
           customer_id: string
           id?: string
+          is_test?: boolean
           rating: number
           request_id: string
           updated_at?: string
@@ -481,6 +486,7 @@ export type Database = {
           created_at?: string
           customer_id?: string
           id?: string
+          is_test?: boolean
           rating?: number
           request_id?: string
           updated_at?: string

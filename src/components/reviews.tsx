@@ -17,6 +17,7 @@ async function fetchArtistReviews(artistId: string): Promise<Review[]> {
     .from("reviews")
     .select("id,request_id,customer_id,rating,body,created_at,updated_at,profiles!reviews_customer_id_fkey(display_name)")
     .eq("artist_id", artistId)
+    .eq("is_test", false) // test reviews never count as public feedback
     .order("created_at", { ascending: false });
   if (error) throw error;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -39,21 +40,21 @@ export function useArtistReviews(artistId: string) {
 }
 
 export function ArtistReviews({ artistId }: { artistId: string }) {
-  const { tx, locale } = useI18n();
+  const { tx, locale, fmtDate } = useI18n();
   const q = useArtistReviews(artistId);
   const reviews = q.data ?? [];
   const avg = averageRating(reviews);
   return (
     <section className="mx-auto max-w-7xl border-t border-border px-5 py-16 lg:px-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h2 className="section-title">{tx("Commission reviews", "รีวิวงานจ้าง")}</h2>
+        <h2 className="section-title">{tx("Commission reviews", "รีวิวงานวาดตามสั่ง")}</h2>
         {avg !== null && (
           <p className="flex items-center gap-3"><span className="font-display text-4xl">{avg.toFixed(1)}</span><Stars value={avg} /><span className="text-sm text-muted-foreground">{tx(`${reviews.length} review(s)`, `${reviews.length} รีวิว`)}</span></p>
         )}
       </div>
       <p className="mt-3 max-w-2xl text-sm text-muted-foreground">
         {tx("Written only by customers who confirmed receipt of a completed commission. These are not purchase reviews — the platform does not process payments.",
-          "เขียนโดยลูกค้าที่ยืนยันการรับงานจ้างที่เสร็จสมบูรณ์แล้วเท่านั้น ไม่ใช่รีวิวการซื้อ เพราะแพลตฟอร์มไม่ได้รับชำระเงิน")}
+          "เขียนโดยลูกค้าที่ยืนยันการรับงานวาดตามสั่งที่เสร็จสมบูรณ์แล้วเท่านั้น ไม่ใช่รีวิวการซื้อ เพราะแพลตฟอร์มไม่ได้รับชำระเงิน")}
       </p>
       {q.isLoading ? null : reviews.length === 0 ? (
         <p className="mt-6 text-muted-foreground">{tx("No reviews yet.", "ยังไม่มีรีวิว")}</p>
@@ -61,9 +62,9 @@ export function ArtistReviews({ artistId }: { artistId: string }) {
         <ul className="mt-8 grid gap-5 md:grid-cols-2">
           {reviews.map((r) => (
             <li key={r.id} className="rounded-2xl border border-border bg-card p-6">
-              <div className="flex items-center justify-between gap-3"><Stars value={r.rating} /><span className="tag">{tx("Completed commission", "งานจ้างที่เสร็จแล้ว")}</span></div>
+              <div className="flex items-center justify-between gap-3"><Stars value={r.rating} /><span className="tag">{tx("Completed commission", "งานวาดตามสั่งที่เสร็จแล้ว")}</span></div>
               {r.body && <p className="mt-4 whitespace-pre-line font-display text-xl leading-snug">“{r.body}”</p>}
-              <p className="mt-4 text-xs text-muted-foreground">{r.customerName} · {new Date(r.createdAt).toLocaleDateString(locale)}{r.updatedAt !== r.createdAt && ` · ${tx("edited", "แก้ไขแล้ว")}`}</p>
+              <p className="mt-4 text-xs text-muted-foreground">{r.customerName} · {fmtDate(r.createdAt)}{r.updatedAt !== r.createdAt && ` · ${tx("edited", "แก้ไขแล้ว")}`}</p>
             </li>
           ))}
         </ul>
@@ -79,7 +80,7 @@ export function ReviewForm({ requestId, artistId, customerId }: { requestId: str
   const mineQ = useQuery({
     queryKey: ["my-review", requestId],
     queryFn: async () => {
-      const { data } = await supabase.from("reviews").select("id,rating,body").eq("request_id", requestId).maybeSingle();
+      const { data } = await supabase.from("reviews").select("id,rating,body,is_test").eq("request_id", requestId).maybeSingle();
       return data;
     },
   });
@@ -109,9 +110,9 @@ export function ReviewForm({ requestId, artistId, customerId }: { requestId: str
   if (!editing) {
     return (
       <div className="mt-4 flex flex-wrap items-center gap-3 rounded-lg bg-secondary/60 p-4">
-        {existing ? (<><Stars value={existing.rating} /><span className="text-sm">{existing.body || tx("(no written review)", "(ไม่มีข้อความ)")}</span>
+        {existing ? (<><Stars value={existing.rating} /><span className="text-sm">{existing.body || tx("(no written review)", "(ไม่มีข้อความ)")}</span>{existing.is_test && <span className="tag">{tx("Test review · not shown publicly", "รีวิวทดสอบ · ไม่แสดงต่อสาธารณะ")}</span>}
           <button type="button" className="btn-ghost !px-4 !py-1.5" onClick={start}>{tx("Edit review", "แก้ไขรีวิว")}</button></>)
-          : <button type="button" className="btn-primary !px-4 !py-1.5" onClick={start}>{tx("Review this commission", "รีวิวงานจ้างนี้")}</button>}
+          : <button type="button" className="btn-primary !px-4 !py-1.5" onClick={start}>{tx("Review this commission", "รีวิวงานวาดตามสั่งนี้")}</button>}
       </div>
     );
   }

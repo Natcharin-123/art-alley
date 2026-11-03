@@ -76,6 +76,7 @@ export interface CommissionRequest {
   quoteDeadline: string | null;
   quoteStatus: "none" | "proposed" | "agreed";
   quoteAgreedAt: string | null;
+  isTest: boolean;
 }
 
 export type DeliveryMethod = "digital_file" | "physical_shipping" | "pickup";
@@ -145,6 +146,7 @@ function mapRequest(row: any): CommissionRequest {
     quoteDeadline: row.quote_deadline ?? null,
     quoteStatus: row.quote_status ?? "none",
     quoteAgreedAt: row.quote_agreed_at ?? null,
+    isTest: !!row.is_test,
   };
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
@@ -215,7 +217,7 @@ export async function fetchArtistProfile(userId: string): Promise<ArtistProfile 
 }
 
 const REQUEST_SELECT =
-  "id,customer_id,artist_id,description,budget,deadline,status,created_at,art_type,delivery_method,reference_image_path,quote_price,quote_deadline,quote_status,quote_agreed_at,customer:profiles!commission_requests_customer_id_fkey(display_name),artist:profiles!commission_requests_artist_id_fkey(display_name),commission_request_tags(tags(id,name,name_th,slug,category))";
+  "id,customer_id,artist_id,description,budget,deadline,status,created_at,art_type,delivery_method,reference_image_path,quote_price,quote_deadline,quote_status,quote_agreed_at,is_test,customer:profiles!commission_requests_customer_id_fkey(display_name),artist:profiles!commission_requests_artist_id_fkey(display_name),commission_request_tags(tags(id,name,name_th,slug,category))";
 
 export async function fetchIncomingRequests(artistId: string): Promise<CommissionRequest[]> {
   const { data, error } = await supabase
