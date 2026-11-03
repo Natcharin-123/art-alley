@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { fetchMarketplaceArtists, formatTHB } from "@/lib/marketplace";
 import { useI18n } from "@/lib/i18n";
+import { DemoBadge } from "@/components/site";
 
 export const Route = createFileRoute("/artists/")({
   validateSearch: (s: Record<string, unknown>): { q?: string | undefined } => ({
@@ -46,7 +47,7 @@ function ArtistSearch() {
           {results.map((a) => (
             <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
               <div>
-                <Link to="/artists/$id" params={{ id: a.id }} className="font-display text-lg hover:underline">{a.name}</Link>
+                <Link to="/artists/$id" params={{ id: a.id }} className="font-display text-xl hover:underline">{a.name}</Link>{a.isDemo && <span className="ml-2 align-middle"><DemoBadge /></span>}
                 <p className="text-sm text-muted-foreground">
                   {a.city && `${a.city} · `}{a.artworkCount} {t("artists.works")}
                   {a.startingPrice !== null && ` · ${t("match.from")} ${formatTHB(a.startingPrice)}`}

@@ -6,7 +6,7 @@ import { fetchMarketplaceArtists, fetchTags, formatTHB, signedUrlMap } from "@/l
 import { matchArtists } from "@/lib/matching";
 import { parseMatchSearch, posNum, type MatchSearch } from "@/lib/match-search";
 import { useI18n } from "@/lib/i18n";
-import { TagPill } from "@/components/site";
+import { DemoBadge, TagPill } from "@/components/site";
 
 export const Route = createFileRoute("/match")({
   validateSearch: parseMatchSearch,
@@ -24,7 +24,7 @@ export const Route = createFileRoute("/match")({
 });
 
 function MatchPage() {
-  const { t } = useI18n();
+  const { t, tagName } = useI18n();
   const search = Route.useSearch();
   const navigate = useNavigate({ from: "/match" });
   const tagsQ = useQuery({ queryKey: ["tags"], queryFn: fetchTags });
@@ -48,7 +48,7 @@ function MatchPage() {
     set({ tags: next.length ? next : undefined });
   };
   const tags = (tagsQ.data ?? []).filter((x) => x.category !== "medium");
-  const byName = new Map((tagsQ.data ?? []).map((x) => [x.id, x.name]));
+  const byName = new Map((tagsQ.data ?? []).map((x) => [x.id, tagName(x)]));
   const badRange = search.min !== undefined && search.max !== undefined && search.min > search.max;
 
   return (
@@ -79,7 +79,7 @@ function MatchPage() {
             <p className="label">{c === "style" ? t("match.styles") : t("match.tags")}</p>
             <div className="flex flex-wrap gap-1.5">
               {tags.filter((x) => x.category === c).map((x) => (
-                <button key={x.id} type="button" onClick={() => toggle(x.id)} className={selected.includes(x.id) ? "tag tag-active" : "tag"} aria-pressed={selected.includes(x.id)}>{x.name}</button>
+                <button key={x.id} type="button" onClick={() => toggle(x.id)} className={selected.includes(x.id) ? "tag tag-active" : "tag"} aria-pressed={selected.includes(x.id)}>{tagName(x)}</button>
               ))}
             </div>
           </div>
@@ -122,16 +122,16 @@ function MatchPage() {
                       {cover ? <img src={cover} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-muted-foreground"><ImageIcon className="h-8 w-8" aria-hidden /></div>}
                     </div>
                     <div>
-                      <h2 className="font-display text-3xl">{a.name}</h2>
+                      <h2 className="flex flex-wrap items-center gap-3 font-display text-3xl">{a.name}{a.isDemo && <DemoBadge />}</h2>
                       <p className="text-sm text-muted-foreground">
                         {a.startingPrice !== null ? `${t("match.from")} ${formatTHB(a.startingPrice)}` : t("match.priceUnknown")}
                         {a.artTypes.length > 0 && ` · ${a.artTypes.map((x) => t(`match.${x}`)).join(" / ")}`}
                       </p>
                       <div className="mt-2 flex flex-wrap gap-1.5">
-                        {a.tags.filter((x) => x.category !== "medium").map((x) => <TagPill key={x.id} name={x.name} active={m.matchedTagIds.includes(x.id)} />)}
+                        {a.tags.filter((x) => x.category !== "medium").map((x) => <TagPill key={x.id} name={tagName(x)} active={m.matchedTagIds.includes(x.id)} />)}
                       </div>
                       <ul className="mt-2 text-xs text-muted-foreground space-y-0.5">
-                        {m.totalSelected > 0 && <li>✓ {m.matchedCount} / {m.totalSelected} tags: {m.matchedTagIds.map((id) => byName.get(id)).join(", ")}</li>}
+                        {m.totalSelected > 0 && <li>✓ {m.matchedCount} / {m.totalSelected} {t("match.tagsWord")}: {m.matchedTagIds.map((id) => byName.get(id)).join(", ")}</li>}
                         {artType && <li>✓ {t(`match.${artType}`)}</li>}
                         {search.max !== undefined && a.startingPrice !== null && <li>✓ {formatTHB(a.startingPrice)} ≤ {formatTHB(search.max)}</li>}
                       </ul>

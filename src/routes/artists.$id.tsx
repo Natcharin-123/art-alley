@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { fetchArtistProfile, formatTHB, signedUrlMap, type Artwork } from "@/lib/marketplace";
+import { mapTag, fetchArtistProfile, formatTHB, signedUrlMap, type Artwork } from "@/lib/marketplace";
 import { ArtworkCard, DemoBadge, TagPill } from "@/components/site";
 import { useSession } from "@/lib/auth";
 import { parseMatchSearch } from "@/lib/match-search";
@@ -48,7 +48,8 @@ function ArtistPage() {
       return (data ?? []).map((row: any): Artwork => ({
         id: row.id, title: row.title, description: row.description, price: Number(row.price),
         imagePath: row.image_path, status: row.status, createdAt: row.created_at, artistId: row.artist_id,
-        artistName: "", tags: (row.artwork_tags ?? []).map((at: any) => at.tags).filter(Boolean),
+        artistName: "", tags: (row.artwork_tags ?? []).map((at: any) => at.tags).filter(Boolean).map(mapTag),
+        isDemo: !!row.is_demo, availability: row.availability ?? "available",
       }));
     },
   });

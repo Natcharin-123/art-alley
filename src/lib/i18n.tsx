@@ -68,6 +68,7 @@ const dict = {
   "match.viewProfile": { en: "View profile", th: "ดูโปรไฟล์" },
   "match.select": { en: "Select this artist", th: "เลือกศิลปินนี้" },
   "match.knowArtist": { en: "Already know who you want?", th: "รู้แล้วว่าต้องการศิลปินคนไหน?" },
+  "match.tagsWord": { en: "tags", th: "แท็ก" },
   "artists.title": { en: "Artist Search", th: "ค้นหาศิลปิน" },
   "artists.sub": { en: "Search directly by artist name or city.", th: "ค้นหาโดยตรงด้วยชื่อศิลปินหรือเมือง" },
   "artists.placeholder": { en: "Artist name or city", th: "ชื่อศิลปินหรือเมือง" },
