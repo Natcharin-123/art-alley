@@ -10,33 +10,79 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CommissionRouteImport } from './routes/commission'
+import { Route as MatchRouteImport } from './routes/match'
+import { Route as ArtistsIdRouteImport } from './routes/artists.$id'
+import { Route as ArtworksIdRouteImport } from './routes/artworks.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CommissionRoute = CommissionRouteImport.update({
+  id: '/commission',
+  path: '/commission',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MatchRoute = MatchRouteImport.update({
+  id: '/match',
+  path: '/match',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ArtistsIdRoute = ArtistsIdRouteImport.update({
+  id: '/artists/$id',
+  path: '/artists/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ArtworksIdRoute = ArtworksIdRouteImport.update({
+  id: '/artworks/$id',
+  path: '/artworks/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/commission': typeof CommissionRoute
+  '/match': typeof MatchRoute
+  '/artists/$id': typeof ArtistsIdRoute
+  '/artworks/$id': typeof ArtworksIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/commission': typeof CommissionRoute
+  '/match': typeof MatchRoute
+  '/artists/$id': typeof ArtistsIdRoute
+  '/artworks/$id': typeof ArtworksIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/commission': typeof CommissionRoute
+  '/match': typeof MatchRoute
+  '/artists/$id': typeof ArtistsIdRoute
+  '/artworks/$id': typeof ArtworksIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/commission' | '/match' | '/artists/$id' | '/artworks/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/commission' | '/match' | '/artists/$id' | '/artworks/$id'
+  id:
+    | '__root__'
+    | '/'
+    | '/commission'
+    | '/match'
+    | '/artists/$id'
+    | '/artworks/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CommissionRoute: typeof CommissionRoute
+  MatchRoute: typeof MatchRoute
+  ArtistsIdRoute: typeof ArtistsIdRoute
+  ArtworksIdRoute: typeof ArtworksIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +94,43 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/commission': {
+      id: '/commission'
+      path: '/commission'
+      fullPath: '/commission'
+      preLoaderRoute: typeof CommissionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/match': {
+      id: '/match'
+      path: '/match'
+      fullPath: '/match'
+      preLoaderRoute: typeof MatchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/artists/$id': {
+      id: '/artists/$id'
+      path: '/artists/$id'
+      fullPath: '/artists/$id'
+      preLoaderRoute: typeof ArtistsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/artworks/$id': {
+      id: '/artworks/$id'
+      path: '/artworks/$id'
+      fullPath: '/artworks/$id'
+      preLoaderRoute: typeof ArtworksIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CommissionRoute: CommissionRoute,
+  MatchRoute: MatchRoute,
+  ArtistsIdRoute: ArtistsIdRoute,
+  ArtworksIdRoute: ArtworksIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
