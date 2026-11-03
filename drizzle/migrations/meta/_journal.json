@@ -43,6 +43,13 @@
       "when": 1793695957767,
       "tag": "0005_request_status_delivered_completed",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1793696279193,
+      "tag": "0006_artist_settings_artwork_purpose",
+      "breakpoints": true
     }
   ]
 }
