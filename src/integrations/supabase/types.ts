@@ -82,10 +82,12 @@ export type Database = {
       artworks: {
         Row: {
           artist_id: string
+          availability: string
           created_at: string
           description: string
           id: string
           image_path: string
+          is_demo: boolean
           price: number
           status: string
           title: string
@@ -93,10 +95,12 @@ export type Database = {
         }
         Insert: {
           artist_id: string
+          availability?: string
           created_at?: string
           description?: string
           id?: string
           image_path: string
+          is_demo?: boolean
           price: number
           status?: string
           title: string
@@ -104,10 +108,12 @@ export type Database = {
         }
         Update: {
           artist_id?: string
+          availability?: string
           created_at?: string
           description?: string
           id?: string
           image_path?: string
+          is_demo?: boolean
           price?: number
           status?: string
           title?: string
@@ -252,20 +258,78 @@ export type Database = {
           created_at: string
           display_name: string
           id: string
+          is_demo: boolean
         }
         Insert: {
           avatar_url?: string | null
           created_at?: string
           display_name?: string
           id: string
+          is_demo?: boolean
         }
         Update: {
           avatar_url?: string | null
           created_at?: string
           display_name?: string
           id?: string
+          is_demo?: boolean
         }
         Relationships: []
+      }
+      purchase_inquiries: {
+        Row: {
+          artist_id: string
+          artwork_id: string
+          contact: string
+          created_at: string
+          customer_id: string
+          id: string
+          message: string
+          status: string
+        }
+        Insert: {
+          artist_id: string
+          artwork_id: string
+          contact?: string
+          created_at?: string
+          customer_id: string
+          id?: string
+          message: string
+          status?: string
+        }
+        Update: {
+          artist_id?: string
+          artwork_id?: string
+          contact?: string
+          created_at?: string
+          customer_id?: string
+          id?: string
+          message?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "purchase_inquiries_artist_id_fkey"
+            columns: ["artist_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "purchase_inquiries_artwork_id_fkey"
+            columns: ["artwork_id"]
+            isOneToOne: false
+            referencedRelation: "artworks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "purchase_inquiries_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       request_messages: {
         Row: {
@@ -312,6 +376,7 @@ export type Database = {
           created_at: string
           id: string
           name: string
+          name_th: string | null
           slug: string
         }
         Insert: {
@@ -319,6 +384,7 @@ export type Database = {
           created_at?: string
           id?: string
           name: string
+          name_th?: string | null
           slug: string
         }
         Update: {
@@ -326,6 +392,7 @@ export type Database = {
           created_at?: string
           id?: string
           name?: string
+          name_th?: string | null
           slug?: string
         }
         Relationships: []
