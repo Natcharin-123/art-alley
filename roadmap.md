@@ -9,8 +9,11 @@
 
 - [x] Editorial redesign: colours, fonts, header/mobile menu, homepage sections, artist portfolio page, artwork cards, restyled match/explore/search pages
 
-## Open (later stages, not yet built)
-- [ ] Thai translation of remaining pages (artwork/artist detail, forms, dashboards, sign-in)
-- [ ] "Demo Placeholder" artwork cards and clearly labeled sample data (Stage 5)
-- [ ] Purchase inquiry flow on artwork pages (Stage 4)
-- [ ] Mobile layout pass and final pitch prep (Stage 5)
+- [x] Private reference images (customer + receiving artist only, 5-minute links)
+- [x] Thai default + translations on all pages
+- [x] 6 demo artists / 12 demo artworks, labeled, with availability
+- [x] Purchase inquiries (artwork page → artist dashboard)
+- [x] Phone layout pass + regression run
+
+## Open
+- [ ] Thai translations are machine-drafted; needs native review
