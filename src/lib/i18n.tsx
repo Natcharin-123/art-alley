@@ -110,10 +110,10 @@ const dict = {
 
 export type TKey = keyof typeof dict;
 
-const Ctx = createContext<{ lang: Lang; setLang: (l: Lang) => void }>({ lang: "en", setLang: () => {} });
+const Ctx = createContext<{ lang: Lang; setLang: (l: Lang) => void }>({ lang: "th", setLang: () => {} });
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>("en");
+  const [lang, setLangState] = useState<Lang>("th");
   useEffect(() => {
     const saved = window.localStorage.getItem("lang");
     if (saved === "th" || saved === "en") setLangState(saved);
@@ -131,5 +131,10 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 export function useI18n() {
   const { lang, setLang } = useContext(Ctx);
   const t = (k: TKey) => dict[k][lang];
-  return { lang, setLang, t };
+  /** Inline bilingual string: tx("English", "ไทย"). */
+  const tx = (en: string, th: string) => (lang === "th" ? th : en);
+  /** Localized predefined tag label. */
+  const tagName = (tag: { name: string; nameTh?: string | null | undefined }) => (lang === "th" && tag.nameTh ? tag.nameTh : tag.name);
+  const locale = lang === "th" ? "th-TH" : "en-US";
+  return { lang, setLang, t, tx, tagName, locale };
 }
