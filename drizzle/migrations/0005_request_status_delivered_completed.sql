@@ -1,0 +1,2 @@
+ALTER TABLE public.commission_requests DROP CONSTRAINT commission_requests_status_check;
+ALTER TABLE public.commission_requests ADD CONSTRAINT commission_requests_status_check CHECK (status = ANY (ARRAY['pending','accepted','declined','cancelled','delivered','completed']));
