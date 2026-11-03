@@ -58,7 +58,7 @@ export function QuotePanel({ request: r, role, onChanged }: { request: Commissio
       </p>
       {r.quotePrice != null && (
         <p className="mt-2">
-          {tx("Agreed/proposed price", "ราคาที่เสนอ/ตกลง")}: <strong>{formatTHB(r.quotePrice)}</strong>
+          {r.quoteStatus === "agreed" ? tx("Agreed price", "ราคาที่ตกลง") : tx("Proposed price", "ราคาที่เสนอ")}: <strong>{formatTHB(r.quotePrice)}</strong>
           {" · "}{tx("Deadline", "กำหนดส่ง")}: <strong>{r.quoteDeadline ?? tx("not set", "ไม่ระบุ")}</strong>
         </p>
       )}
