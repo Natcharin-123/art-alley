@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useSession } from "@/lib/auth";
-import { fetchArtwork, fetchTags, signedUrlMap } from "@/lib/marketplace";
+import { fetchArtwork, fetchTags, signedUrlMap, type Availability } from "@/lib/marketplace";
 import { validateImageFile } from "./upload";
 import { useI18n } from "@/lib/i18n";
 
