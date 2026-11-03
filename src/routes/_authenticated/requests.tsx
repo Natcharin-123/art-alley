@@ -67,9 +67,9 @@ function RequestsPage() {
                 Budget {formatTHB(r.budget)}{r.deadline && ` · deadline ${r.deadline}`} · sent {new Date(r.createdAt).toLocaleDateString()}
               </p>
               {r.tags.length > 0 && (
-                <p className="mt-1 text-xs text-muted-foreground">Tags: {r.tags.map((t) => t.name).join(", ")}
-<RequestThread request={r} userId={userId} /></p>
+                <p className="mt-1 text-xs text-muted-foreground">Tags: {r.tags.map((t) => t.name).join(", ")}</p>
               )}
+                <RequestThread request={r} userId={userId} />
               {r.status === "pending" && (
                 <button type="button" onClick={() => cancel(r.id)} className="btn-ghost mt-4 !px-4 !py-1.5">Cancel request</button>
               )}

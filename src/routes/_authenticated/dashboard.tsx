@@ -207,9 +207,9 @@ function DashboardPage() {
                   Budget {formatTHB(r.budget)}{r.deadline && ` · deadline ${r.deadline}`}
                 </p>
                 {r.tags.length > 0 && (
-                  <p className="mt-1 text-xs text-muted-foreground">Tags: {r.tags.map((t) => t.name).join(", ")}
-<RequestThread request={r} userId={userId} /></p>
+                  <p className="mt-1 text-xs text-muted-foreground">Tags: {r.tags.map((t) => t.name).join(", ")}</p>
                 )}
+                <RequestThread request={r} userId={userId} />
                 {r.status === "pending" && (
                   <div className="mt-4 flex gap-2">
                     <button type="button" onClick={() => respond(r, "accepted")} className="btn-primary !px-4 !py-1.5">Accept</button>
