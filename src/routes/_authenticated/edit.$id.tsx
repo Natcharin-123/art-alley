@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useSession } from "@/lib/auth";
-import { fetchArtwork, fetchTags, signedUrlMap, type Availability } from "@/lib/marketplace";
+import { fetchArtwork, fetchTags, signedUrlMap, type Availability, type Purpose } from "@/lib/marketplace";
 import { validateImageFile } from "./upload";
 import { useI18n } from "@/lib/i18n";
 
@@ -41,6 +41,7 @@ function EditPage() {
   const [tagIds, setTagIds] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [availability, setAvailability] = useState<Availability>("available");
+  const [purpose, setPurpose] = useState<Purpose>("for_sale");
 
   useEffect(() => {
     if (artwork) {
@@ -49,6 +50,7 @@ function EditPage() {
       setPrice(String(artwork.price));
       setTagIds(artwork.tags.map((t) => t.id));
       setAvailability(artwork.availability);
+      setPurpose(artwork.purpose);
     }
   }, [artwork]);
 
@@ -76,8 +78,8 @@ function EditPage() {
   const save = async () => {
     if (!user) { toast.error(tx("Please sign in again", "กรุณาเข้าสู่ระบบอีกครั้ง")); return; }
     if (!title.trim()) { toast.error(tx("A title is required", "กรุณากรอกชื่อผลงาน")); return; }
-    const priceNum = Number(price);
-    if (price.trim() === "" || isNaN(priceNum) || priceNum < 0) { toast.error(tx("Enter a valid price in THB", "กรุณากรอกราคาเป็นบาทให้ถูกต้อง")); return; }
+    const priceNum = purpose === "portfolio" ? (Number(price) || 0) : Number(price);
+    if (purpose === "for_sale" && price.trim() === "" || isNaN(priceNum) || priceNum < 0) { toast.error(tx("Enter a valid price in THB", "กรุณากรอกราคาเป็นบาทให้ถูกต้อง")); return; }
     if (tagIds.length === 0) { toast.error(tx("Select at least one tag", "กรุณาเลือกแท็กอย่างน้อยหนึ่งแท็ก")); return; }
 
     setBusy(true);
@@ -91,7 +93,7 @@ function EditPage() {
       }
       const { error: updErr } = await supabase
         .from("artworks")
-        .update({ title: title.trim(), description: description.trim(), price: priceNum, image_path: imagePath, availability, updated_at: new Date().toISOString() })
+        .update({ title: title.trim(), description: description.trim(), price: priceNum, image_path: imagePath, availability, purpose, updated_at: new Date().toISOString() })
         .eq("id", id);
       if (updErr) throw updErr;
 
@@ -132,6 +134,18 @@ function EditPage() {
           <textarea id="desc" rows={4} className="field" maxLength={2000} value={description} onChange={(e) => setDescription(e.target.value)} />
         </div>
         <div>
+          <p className="label">{tx("Purpose *", "วัตถุประสงค์ *")}</p>
+          <div className="flex flex-wrap gap-2">
+            {(["for_sale", "portfolio"] as const).map((p) => (
+              <button key={p} type="button" aria-pressed={purpose === p} onClick={() => setPurpose(p)} className={purpose === p ? "tag tag-active" : "tag"}>
+                {p === "for_sale" ? tx("For Sale", "วางขาย") : tx("Portfolio Only", "แสดงในพอร์ตเท่านั้น")}
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">{purpose === "portfolio" ? tx("Shown on your portfolio as an example of your work. Customers cannot send purchase inquiries.", "แสดงในพอร์ตเป็นตัวอย่างผลงาน ลูกค้าส่งคำถามการซื้อไม่ได้") : tx("Listed for sale — customers can send purchase inquiries depending on availability.", "วางขาย — ลูกค้าส่งคำถามการซื้อได้ตามสถานะ")}</p>
+        </div>
+        {purpose === "for_sale" && (<>
+        <div>
           <label className="label" htmlFor="price">{tx("Price (THB) *", "ราคา (บาท) *")}</label>
           <input id="price" type="number" min={0} step="0.01" className="field" value={price} onChange={(e) => setPrice(e.target.value)} />
         </div>
@@ -143,6 +157,7 @@ function EditPage() {
             <option value="unavailable">{tx("Not available", "ไม่พร้อมขาย")}</option>
           </select>
         </div>
+        </>)}
         <div className="space-y-4">
           <p className="label">{tx("Tags *", "แท็ก *")}</p>
           {(["style", "type", "medium"] as const).map((c) => (

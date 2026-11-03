@@ -14,8 +14,39 @@ export type Database = {
   }
   public: {
     Tables: {
+      artist_profile_tags: {
+        Row: {
+          artist_id: string
+          tag_id: string
+        }
+        Insert: {
+          artist_id: string
+          tag_id: string
+        }
+        Update: {
+          artist_id?: string
+          tag_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "artist_profile_tags_artist_id_fkey"
+            columns: ["artist_id"]
+            isOneToOne: false
+            referencedRelation: "artist_profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "artist_profile_tags_tag_id_fkey"
+            columns: ["tag_id"]
+            isOneToOne: false
+            referencedRelation: "tags"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       artist_profiles: {
         Row: {
+          art_types: string[]
           bio: string
           city: string | null
           commission_min: number | null
@@ -24,6 +55,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          art_types?: string[]
           bio?: string
           city?: string | null
           commission_min?: number | null
@@ -32,6 +64,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          art_types?: string[]
           bio?: string
           city?: string | null
           commission_min?: number | null
@@ -89,6 +122,7 @@ export type Database = {
           image_path: string
           is_demo: boolean
           price: number
+          purpose: string
           status: string
           title: string
           updated_at: string
@@ -102,6 +136,7 @@ export type Database = {
           image_path: string
           is_demo?: boolean
           price: number
+          purpose?: string
           status?: string
           title: string
           updated_at?: string
@@ -115,6 +150,7 @@ export type Database = {
           image_path?: string
           is_demo?: boolean
           price?: number
+          purpose?: string
           status?: string
           title?: string
           updated_at?: string

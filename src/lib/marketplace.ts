@@ -8,6 +8,7 @@ export interface Tag {
   nameTh?: string | null;
 }
 
+export type Purpose = "for_sale" | "portfolio";
 export type Availability = "available" | "reserved" | "unavailable";
 
 export interface PurchaseInquiry {
@@ -39,6 +40,7 @@ export interface Artwork {
   tags: Tag[];
   isDemo: boolean;
   availability: Availability;
+  purpose: Purpose;
 }
 
 export interface ArtistProfile {
@@ -49,6 +51,8 @@ export interface ArtistProfile {
   commissionOpen: boolean;
   commissionMin: number | null;
   isDemo: boolean;
+  artTypes: ("traditional" | "digital")[];
+  tags: Tag[];
 }
 
 export type RequestStatus = "pending" | "accepted" | "declined" | "cancelled" | "delivered" | "completed";
@@ -92,7 +96,7 @@ export const formatTHB = (n: number) =>
   `฿${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 
 const ARTWORK_SELECT =
-  "id,title,description,price,image_path,status,created_at,artist_id,is_demo,availability,profiles!artworks_artist_id_fkey(display_name),artwork_tags(tags(id,name,name_th,slug,category))";
+  "id,title,description,price,image_path,status,created_at,artist_id,is_demo,availability,purpose,profiles!artworks_artist_id_fkey(display_name),artwork_tags(tags(id,name,name_th,slug,category))";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 function mapArtwork(row: any): Artwork {
@@ -109,6 +113,7 @@ function mapArtwork(row: any): Artwork {
     tags: (row.artwork_tags ?? []).map((at: any) => at.tags).filter(Boolean).map(mapTag),
     isDemo: !!row.is_demo,
     availability: row.availability ?? "available",
+    purpose: row.purpose ?? "for_sale",
   };
 }
 
@@ -176,10 +181,12 @@ export async function fetchMyArtworks(userId: string): Promise<Artwork[]> {
   return (data ?? []).map(mapArtwork);
 }
 
+const PROFILE_SELECT = "user_id,bio,city,commission_open,commission_min,art_types,artist_profile_tags(tags(id,name,name_th,slug,category)),profiles!artist_profiles_user_id_fkey(display_name,is_demo)";
+
 export async function fetchArtistProfile(userId: string): Promise<ArtistProfile | null> {
   const { data, error } = await supabase
     .from("artist_profiles")
-    .select("user_id,bio,city,commission_open,commission_min,profiles!artist_profiles_user_id_fkey(display_name,is_demo)")
+    .select(PROFILE_SELECT)
     .eq("user_id", userId)
     .maybeSingle();
   if (error) throw error;
@@ -194,6 +201,8 @@ export async function fetchArtistProfile(userId: string): Promise<ArtistProfile 
     commissionOpen: row.commission_open,
     commissionMin: row.commission_min === null ? null : Number(row.commission_min),
     isDemo: !!row.profiles?.is_demo,
+    artTypes: row.art_types ?? [],
+    tags: (row.artist_profile_tags ?? []).map((x: any) => x.tags).filter(Boolean).map(mapTag),
   };
 }
 
@@ -238,19 +247,23 @@ export async function fetchMarketplaceArtists(): Promise<MarketplaceArtist[]> {
   const [{ data: profs, error: e1 }, artworks] = await Promise.all([
     supabase
       .from("artist_profiles")
-      .select("user_id,bio,city,commission_open,commission_min,profiles!artist_profiles_user_id_fkey(display_name,is_demo)"),
+      .select(PROFILE_SELECT),
     fetchPublishedArtworks(),
   ]);
   if (e1) throw e1;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return (profs ?? []).map((row: any) => {
     const mine = artworks.filter((a) => a.artistId === row.user_id);
+    // Artist-defined settings win; profiles without settings fall back to their listings.
+    const own: Tag[] = (row.artist_profile_tags ?? []).map((x: any) => x.tags).filter(Boolean).map(mapTag);
     const tagMap = new Map<string, Tag>();
-    mine.forEach((a) => a.tags.forEach((t) => tagMap.set(t.id, t)));
+    (own.length ? own : mine.flatMap((a) => a.tags)).forEach((t) => tagMap.set(t.id, t));
     const tags = [...tagMap.values()];
-    const artTypes = (["traditional", "digital"] as const).filter((k) => tags.some((t) => t.slug === k));
+    const declared: ("traditional" | "digital")[] = row.art_types ?? [];
+    const artTypes = declared.length ? declared : (["traditional", "digital"] as const).filter((k) => mine.some((a) => a.tags.some((t) => t.slug === k)));
     const commissionMin = row.commission_min === null ? null : Number(row.commission_min);
-    const minArtwork = mine.length ? Math.min(...mine.map((a) => a.price)) : null;
+    const forSale = mine.filter((a) => a.purpose === "for_sale");
+    const minArtwork = forSale.length ? Math.min(...forSale.map((a) => a.price)) : null;
     return {
       id: row.user_id,
       name: row.profiles?.display_name || "Unnamed artist",

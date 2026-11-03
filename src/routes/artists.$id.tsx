@@ -41,7 +41,7 @@ function ArtistPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("artworks")
-        .select("id,title,description,price,image_path,status,created_at,artist_id,is_demo,availability,artwork_tags(tags(id,name,name_th,slug,category))")
+        .select("id,title,description,price,image_path,status,created_at,artist_id,is_demo,availability,purpose,artwork_tags(tags(id,name,name_th,slug,category))")
         .eq("artist_id", id)
         .eq("status", "published")
         .order("created_at", { ascending: false });
@@ -51,7 +51,7 @@ function ArtistPage() {
         id: row.id, title: row.title, description: row.description, price: Number(row.price),
         imagePath: row.image_path, status: row.status, createdAt: row.created_at, artistId: row.artist_id,
         artistName: "", tags: (row.artwork_tags ?? []).map((at: any) => at.tags).filter(Boolean).map(mapTag),
-        isDemo: !!row.is_demo, availability: row.availability ?? "available",
+        isDemo: !!row.is_demo, availability: row.availability ?? "available", purpose: row.purpose ?? "for_sale",
       }));
     },
   });
@@ -74,8 +74,9 @@ function ArtistPage() {
   }
 
   const artworks = (artworksQ.data ?? []).map((a) => ({ ...a, artistName: displayName }));
-  const specialties = [...new Map(artworks.flatMap((a) => a.tags).map((x) => [x.id, x])).values()];
-  const startingPrice = profile?.commissionMin ?? (artworks.length ? Math.min(...artworks.map((a) => a.price)) : null);
+  const specialties = [...new Map((profile?.tags.length ? profile.tags : artworks.flatMap((a) => a.tags)).map((x) => [x.id, x])).values()];
+  const forSale = artworks.filter((a) => a.purpose === "for_sale");
+  const startingPrice = profile?.commissionMin ?? (forSale.length ? Math.min(...forSale.map((a) => a.price)) : null);
   const lead = artworks[0];
   return (
     <main>
@@ -97,6 +98,7 @@ function ArtistPage() {
             <div>
               <p className="label !mb-1">{t("artist.starting")}</p>
               <p className="font-display text-3xl">{startingPrice !== null ? formatTHB(startingPrice) : t("match.priceUnknown")}</p>
+              <p className="mt-1 max-w-[16rem] text-xs text-muted-foreground">{tx("Starting price only — the final quote is agreed with the artist before they accept.", "ราคาเริ่มต้นเท่านั้น — ราคาสุดท้ายตกลงกับศิลปินก่อนรับงาน")}</p>
             </div>
             {profile?.commissionOpen ? (
               user?.id !== id && (

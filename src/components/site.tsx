@@ -5,7 +5,8 @@ import { ImageIcon, Menu, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useSession } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
-import { formatTHB, type Artwork, type Availability } from "@/lib/marketplace";
+import { fetchArtistProfile, formatTHB, type Artwork, type Availability } from "@/lib/marketplace";
+import { useQuery } from "@tanstack/react-query";
 
 function LangSwitch() {
   const { lang, setLang } = useI18n();
@@ -24,8 +25,10 @@ function LangSwitch() {
 export function SiteHeader() {
   const { user, loading } = useSession();
   const navigate = useNavigate();
-  const { t } = useI18n();
+  const { t, tx } = useI18n();
   const [open, setOpen] = useState(false);
+  const artistQ = useQuery({ queryKey: ["artist", user?.id ?? ""], queryFn: () => fetchArtistProfile(user!.id), enabled: !!user });
+  const isArtist = !!artistQ.data;
   const nav = "text-sm text-muted-foreground hover:text-foreground transition-colors";
   const act = { className: "!text-foreground" };
 
@@ -47,7 +50,7 @@ export function SiteHeader() {
     <>
       <Link to="/favorites" className={nav} activeProps={act} onClick={() => setOpen(false)}>{t("nav.favorites")}</Link>
       <Link to="/requests" className={nav} activeProps={act} onClick={() => setOpen(false)}>{t("nav.requests")}</Link>
-      <Link to="/dashboard" className={nav} activeProps={act} onClick={() => setOpen(false)}>{t("nav.studio")}</Link>
+      <Link to="/dashboard" className={nav} activeProps={act} onClick={() => setOpen(false)}>{isArtist ? t("nav.studio") : tx("Become an Artist", "เป็นศิลปิน")}</Link>
       <button type="button" onClick={signOut} className={`${nav} text-left`}>{t("nav.logout")}</button>
     </>
   ) : (
@@ -120,6 +123,11 @@ export function AvailabilityBadge({ value }: { value: Availability }) {
   return <span className={value === "available" ? "tag tag-active" : "tag"}>{label}</span>;
 }
 
+export function PortfolioLabel() {
+  const { tx } = useI18n();
+  return <span className="rounded-full border border-border px-2.5 py-0.5 text-[11px] uppercase tracking-wider text-muted-foreground">{tx("Portfolio only", "ผลงานในพอร์ต")}</span>;
+}
+
 export function ArtworkCard({ a, imageUrl }: { a: Artwork; imageUrl?: string | undefined }) {
   const { tagName } = useI18n();
   const kind = a.tags.find((t) => t.category === "medium");
@@ -137,12 +145,12 @@ export function ArtworkCard({ a, imageUrl }: { a: Artwork; imageUrl?: string | u
           {a.isDemo && <DemoBadge />}
         </span>
         <HeartButton kind="artwork" id={a.id} className="absolute right-3 top-3" />
-        {a.availability !== "available" && <span className="absolute bottom-3 right-3"><AvailabilityBadge value={a.availability} /></span>}
+        {a.purpose === "for_sale" && a.availability !== "available" && <span className="absolute bottom-3 right-3"><AvailabilityBadge value={a.availability} /></span>}
       </div>
       <p className="eyebrow mt-4">{a.artistName}</p>
       <div className="mt-1 flex items-baseline justify-between gap-3">
         <h3 className="min-w-0 truncate font-display text-xl leading-tight link-underline">{a.title}</h3>
-        <p className="shrink-0 text-sm">{formatTHB(a.price)}</p>
+        <p className="shrink-0 text-sm">{a.purpose === "portfolio" ? <PortfolioLabel /> : formatTHB(a.price)}</p>
       </div>
       {a.tags.length > 0 && (
         <p className="mt-1.5 truncate text-xs text-muted-foreground">{a.tags.filter((t) => t.category !== "medium").map((t) => tagName(t)).join(" · ")}</p>

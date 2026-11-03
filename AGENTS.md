@@ -12,3 +12,5 @@
 - Demo data is flagged with `is_demo` on profiles/artworks (fixed UUID prefixes d0…/d1…) and must always render a visible demo label; demo artworks have empty `image_path` and show a neutral placeholder.
 - UI strings are bilingual via `useI18n()` (`t(key)` dictionary or inline `tx(en, th)`); Thai is the default language. Tag labels use `tagName()` (DB column `name_th`).
 - Commission status flow is pending→accepted/declined/cancelled, accepted→delivered (artist), delivered→completed (customer). A database trigger enforces who may make each change; reviews are allowed only for completed requests, one per request, editable only by that customer.
+- One account can buy and sell: an artist is any user with an `artist_profiles` row ("Become an Artist" creates it on /dashboard). Matching uses the artist's declared `art_types` and `artist_profile_tags`, falling back to tags/types from their listings when none are set.
+- Artworks have `purpose` (`for_sale` | `portfolio`); purchase inquiries are allowed by RLS only on published for-sale, not-unavailable work by someone else. Explore lists only for-sale work; artist portfolios show both.

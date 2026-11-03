@@ -7,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { fetchArtwork, fetchArtistProfile, formatTHB, signedUrlMap } from "@/lib/marketplace";
 import { useSession } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
-import { AvailabilityBadge, DemoBadge, TagPill } from "@/components/site";
+import { AvailabilityBadge, DemoBadge, PortfolioLabel, TagPill } from "@/components/site";
 import { InquiryForm } from "@/components/inquiries";
 
 export const Route = createFileRoute("/artworks/$id")({
@@ -68,7 +68,7 @@ function ArtworkPage() {
   const artist = artistQ.data;
   const isOwner = user?.id === artwork.artistId;
   const img = artwork.imagePath ? urlQ.data?.[artwork.imagePath] : undefined;
-  const canInquire = !isOwner && artwork.availability !== "unavailable";
+  const canInquire = !isOwner && artwork.purpose === "for_sale" && artwork.availability !== "unavailable";
 
   return (
     <main className="mx-auto max-w-7xl px-4 py-10 sm:px-5 lg:px-8 lg:py-14">
@@ -88,8 +88,12 @@ function ArtworkPage() {
           <Link to="/artists/$id" params={{ id: artwork.artistId }} className="eyebrow link-underline">{artwork.artistName}</Link>
           <h1 className="mt-4 font-display text-[clamp(2.5rem,5vw,4.5rem)] leading-[0.95] tracking-tight break-words">{artwork.title}</h1>
           <div className="mt-6 flex flex-wrap items-center gap-4">
+            {artwork.purpose === "portfolio" ? (
+              <><PortfolioLabel /><p className="text-sm text-muted-foreground">{tx("Shown as an example of the artist's work — not for sale.", "แสดงเป็นตัวอย่างผลงานของศิลปิน — ไม่ได้วางขาย")}</p></>
+            ) : (<>
             <p className="font-display text-4xl">{formatTHB(artwork.price)}</p>
-            <AvailabilityBadge value={artwork.availability} />
+            <AvailabilityBadge value={artwork.availability} /></>)}
+            {isOwner && <span className="tag">{tx("Your artwork", "ผลงานของคุณ")}</span>}
           </div>
           <div className="mt-6 flex flex-wrap gap-1.5">{artwork.tags.map((t) => <TagPill key={t.id} name={tagName(t)} />)}</div>
           {artwork.description && <p className="mt-6 whitespace-pre-line leading-relaxed">{artwork.description}</p>}
