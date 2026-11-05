@@ -1,3 +1,5 @@
+
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap");
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
@@ -19,8 +21,8 @@
  */
 
 @theme inline {
-  --font-display: "Instrument Serif", "Noto Serif Thai", Georgia, serif;
-  --font-sans: "Manrope", "IBM Plex Sans Thai", system-ui, sans-serif;
+  --font-display: "DM Sans", "Noto Sans Thai", system-ui, sans-serif;
+  --font-sans: "Inter", "Noto Sans Thai", system-ui, sans-serif;
   --color-ink: var(--ink);
   --color-ink-foreground: var(--ink-foreground);
   --color-subtle: var(--subtle);
