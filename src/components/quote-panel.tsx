@@ -95,8 +95,8 @@ export function QuotePanel({
     if (
       !window.confirm(
         tx(
-          "Agree to this final price and deadline?",
-          "ตกลงราคาและกำหนดส่งนี้ใช่ไหม?",
+          "Accept this quoted price and deadline?",
+          "ยืนยันรับราคาและกำหนดส่งตามใบเสนอราคานี้ใช่ไหม?",
         ),
       )
     ) {
@@ -117,7 +117,7 @@ export function QuotePanel({
     if (error) {
       toast.error(
         tx(
-          "Could not agree to the quote",
+          "Could not accept the quote",
           "ตกลงใบเสนอราคาไม่สำเร็จ",
         ),
       );
@@ -136,7 +136,7 @@ export function QuotePanel({
 
   const statusText =
     r.quoteStatus === "agreed"
-      ? tx("Agreed by customer", "ลูกค้าตกลงแล้ว")
+      ? tx("Quote Accepted by Customer", "ลูกค้ายอมรับใบเสนอราคาแล้ว")
       : r.quoteStatus === "proposed"
         ? tx(
             "Waiting for customer agreement",
@@ -293,7 +293,7 @@ export function QuotePanel({
                   {tx("Final price (THB)", "ราคาสุดท้าย (บาท)")}
 
                   <input
-                    type="number"
+                    type="number" onWheel={(e) => e.currentTarget.blur()}
                     min={1}
                     step="1"
                     required
@@ -360,7 +360,7 @@ export function QuotePanel({
                 {busy
                   ? tx("Processing…", "กำลังดำเนินการ…")
                   : tx(
-                      "Agree to quote",
+                      "Accept Quote",
                       "ตกลงตามใบเสนอราคา",
                     )}
               </button>

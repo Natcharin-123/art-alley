@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Heart } from "lucide-react";
+import { Heart, HandHeart, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchArtwork, fetchArtistProfile, formatTHB, signedUrlMap } from "@/lib/marketplace";
@@ -30,6 +30,7 @@ function ArtworkPage() {
   const { tx, tagName } = useI18n();
   const queryClient = useQueryClient();
   const [inquiring, setInquiring] = useState(false);
+  const [showSupportInfo, setShowSupportInfo] = useState(false);
 
   const artworkQ = useQuery({ queryKey: ["artwork", id], queryFn: () => fetchArtwork(id) });
   const artwork = artworkQ.data;
@@ -122,6 +123,22 @@ function ArtworkPage() {
               </Link>
             )}
           </div>
+          <section className="mt-8 rounded-2xl border border-border bg-card p-5 sm:p-6" aria-label={tx("Support the artist", "สนับสนุนศิลปิน")}>
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="min-w-0 flex-1">
+                <h2 className="flex items-center gap-2 font-display text-xl"><HandHeart className="h-5 w-5 text-primary" aria-hidden />{tx("Support this artist", "สนับสนุนศิลปินคนนี้")}</h2>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{tx("Enjoy this artwork? Show your appreciation. This university demo does not accept donations or payments.", "ชอบผลงานชิ้นนี้ใช่ไหม? ส่งกำลังใจให้ศิลปินได้ โดยเว็บไซต์สาธิตนี้ไม่รับเงินบริจาคหรือชำระเงินจริง")}</p>
+              </div>
+              <button type="button" className="btn-ghost !px-4 !py-2" onClick={() => setShowSupportInfo((value) => !value)} aria-expanded={showSupportInfo}>
+                {tx("Support artist (demo)", "สนับสนุนศิลปิน (สาธิต)")}
+              </button>
+            </div>
+            {showSupportInfo && <p role="status" className="mt-4 rounded-xl bg-secondary px-4 py-3 text-sm text-foreground">{tx("Thank you for supporting creativity! This is a demonstration only; no money has been sent.", "ขอบคุณที่สนับสนุนผลงานสร้างสรรค์! นี่เป็นเพียงการสาธิต ไม่มีการโอนเงินจริง")}</p>}
+          </section>
+          <section className="mt-6 rounded-2xl border border-border bg-card p-5 sm:p-6" aria-label={tx("Artwork discussion", "พูดคุยเกี่ยวกับผลงาน")}>
+            <h2 className="flex items-center gap-2 font-display text-xl"><MessageCircle className="h-5 w-5 text-primary" aria-hidden />{tx("Artwork comments", "ความคิดเห็นเกี่ยวกับผลงาน")}</h2>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{tx("Comments are not available in this demo yet. To ask about the artwork, use the buying inquiry above.", "ระบบแสดงความคิดเห็นยังไม่เปิดใช้งานในเวอร์ชันสาธิต หากต้องการสอบถามเกี่ยวกับผลงาน สามารถใช้แบบฟอร์มสอบถามการซื้อด้านบนได้")}</p>
+          </section>
           {inquiring && user && (
             <InquiryForm artworkId={artwork.id} artistId={artwork.artistId} customerId={user.id} onDone={() => setInquiring(false)} />
           )}
