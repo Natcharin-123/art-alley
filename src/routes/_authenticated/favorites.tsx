@@ -82,8 +82,8 @@ function FavoritesPage() {
       ) : (
         <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {(artistsQ.data ?? []).map((a) => (
-            <li key={a.id} className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-4">
-              <Link to="/artists/$id" params={{ id: a.id }} className="font-display text-xl link-underline">{a.name}</Link>
+            <li key={a.id} className="group flex min-w-0 items-center justify-between gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm transition-shadow hover:shadow-md">
+              <Link to="/artists/$id" params={{ id: a.id }} className="min-w-0 break-words font-display text-xl link-underline">{a.name}</Link>
               <HeartButton kind="artist" id={a.id} />
             </li>
           ))}

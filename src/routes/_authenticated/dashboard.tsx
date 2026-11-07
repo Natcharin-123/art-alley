@@ -628,7 +628,7 @@ function DashboardPage() {
 
             <input
               id="cm"
-              type="number"
+              type="number" onWheel={(e) => e.currentTarget.blur()}
               min={0}
               className="field"
               value={commissionMin}
@@ -1337,7 +1337,7 @@ function DashboardPage() {
                               }
                               className="btn-primary !px-4 !py-2 disabled:opacity-50"
                             >
-                              {tx("Accept", "รับงาน")}
+                              {tx("Accept Commission", "รับงานคอมมิชชัน")}
                             </button>
 
                             <button
