@@ -1,103 +1,394 @@
-# Art Alley — ตลาดงานศิลปะและงานจ้างวาด
+# Art Alley — Art Marketplace & Commission Platform
 
-เวอร์ชันนี้ตรงกับ prototype ล่าสุด (Art Alley): ดีไซน์ใหม่, สลับภาษา TH/EN, ตะกร้าและคำสั่งซื้อ (งานวาดมือ/งานดิจิทัล),
-หน้าสินค้าแบบเต็ม + รีวิว, ติดต่อศิลปิน (กล่องข้อความ), การจัดส่งที่ศิลปินตั้งเอง, ระงับบัญชีและ "เข้าใช้ในฐานะ" สำหรับแอดมิน
+Art Alley is a web-based marketplace designed to connect artists and customers through artwork discovery, direct purchases, and custom art commissions.
 
-**ใหม่ในเวอร์ชันนี้ (เทียบกับ Shatter v2)**
-- เปลี่ยนชื่อเป็น Art Alley (ฐานข้อมูลชื่อ `artalley`, อีเมลตัวอย่าง `@artalley.local`)
-- 1 อีเมลมีได้ 2 โปรไฟล์ (ลูกค้า + ศิลปิน) ใช้รหัสผ่านเดียวกัน สลับหรือสร้างอีกโปรไฟล์ได้ในหน้า "บัญชีของฉัน"
-- ลืมรหัสผ่าน / ตั้งรหัสผ่านใหม่ (ลิงก์ใช้ได้ครั้งเดียว อายุ 30 นาที)
-- ผลงานมีได้หลายรูป (1–8 รูป เรียงลำดับได้ รูปแรกเป็นภาพปก)
-- ศิลปินมีรูปปกหน้าโปรไฟล์ · ตั้งค่าสตูดิโอย้ายไปรวมในหน้า "บัญชีของฉัน"
-- แท็ก "อื่น ๆ" ทั้งสไตล์และหัวข้อ
-- ผู้เยี่ยมชมเห็นทุกอย่างเหมือนลูกค้า แต่กดซื้อแล้วต้องเข้าสู่ระบบก่อน (ระบบใส่ตะกร้าให้ต่อหลังเข้าสู่ระบบ)
+The platform supports both traditional and digital artwork, bilingual interfaces (Thai and English), artist profiles, private messaging, order management, and administrative tools.
 
-```
+This project was developed as a university group project and evolved from the earlier Shatter prototype.
+
+## 1. Key Features
+
+### Customer Features
+
+- Browse and discover artworks and artists, with filters for style, subject, art type, medium, budget and availability.
+- Find related works through "More from this artist", "You may also like" and related searches.
+- Purchase traditional and digital artworks.
+- Manage shopping carts and orders.
+- Submit and manage custom commission requests, with up to 5 reference images.
+- Communicate with artists through private messaging.
+- Follow artists, save favorite artworks, and leave reviews.
+- Switch between Thai and English.
+- Browse as a guest and sign in when making a purchase.
+
+### Artist Features
+
+- Create and manage artist profiles.
+- Upload, edit, and delete artworks.
+- Upload multiple images per artwork (1–8 images).
+- Reorder artwork images and select a cover image.
+- Manage commission requests, quotations, revisions, and deliveries.
+- Configure artwork prices, custom product options, stock, and shipping settings.
+- Set artwork availability: available, reserved, sold, or paused.
+- Write formatted artwork descriptions and add second-language (Thai/English) text.
+- Offer commission services and add new sub-subjects (shown as filters after admin approval).
+- Communicate directly with customers.
+- Manage profile covers and studio settings.
+
+### Account Management
+
+- Support customer and artist profiles under a single email address.
+- Share the same password across profiles.
+- Create or switch profiles through the account settings page.
+- Reset passwords using single-use links that expire after 30 minutes.
+- Apply account suspension at the individual profile level.
+
+### Administration
+
+- Manage user accounts and reported content.
+- Release held payments to artists after customers confirm receipt (simulated, with a 15% platform fee).
+- Approve or reject artist-submitted sub-subjects.
+- Suspend user profiles.
+- Access the system through an impersonation mode.
+- Record administrative actions in the audit log.
+
+## 2. Technology Stack
+
+| Component | Technology |
+|---|---|
+| Frontend | HTML5, CSS3, Vanilla JavaScript |
+| Backend | Node.js, Express.js |
+| Database | MySQL |
+| API | REST API |
+| Authentication | JWT, scrypt password hashing |
+| File Storage | Local file system (Multer uploads) |
+| Localization | Thai / English (TH/EN) |
+| Version Control | Git, GitHub |
+
+## 3. Project Structure
+
+```text
 artalley/
 ├── db/
-│   ├── schema.sql        สร้างฐานข้อมูลใหม่ทั้งหมด (ลบของเดิม)
-│   └── seed.sql          ข้อมูลตัวอย่าง
-├── backend/              Node.js + Express
-│   ├── server.js         จุดเริ่มโปรแกรม
-│   ├── config/db.js      เชื่อม MySQL
-│   ├── middleware/auth.js  ตรวจล็อกอิน / บัญชีถูกระงับ / โหมดเข้าใช้ในฐานะ
+│   ├── full_dump.sql       # Database with existing demo data
+│   ├── schema.sql          # Database schema
+│   ├── seed.sql            # Sample data
+│   └── add_*.sql           # Upgrade scripts for older databases
+│
+├── backend/
+│   ├── server.js           # Application entry point
+│   ├── package.json
+│   ├── .env.example
+│   │
+│   ├── config/
+│   │   └── db.js           # MySQL connection
+│   │
+│   ├── middleware/
+│   │   └── auth.js         # Authentication and access control
+│   │
 │   ├── routes/
-│   │   ├── auth.js          GET /api/state, เข้าสู่ระบบ, สมัคร, สลับ/เพิ่มโปรไฟล์, ลืมรหัสผ่าน
-│   │   ├── me.js            ชื่อ รูปโปรไฟล์ รูปปก รหัสผ่าน ตั้งค่าศิลปิน
-│   │   ├── artworks.js      ลง/แก้/ลบผลงาน (หลายรูป) ♡ ความคิดเห็น รายงาน รีวิว
-│   │   ├── artists.js       ติดตามศิลปิน
-│   │   ├── shop.js          ตะกร้า ชำระเงิน คำสั่งซื้อ ดาวน์โหลดไฟล์
-│   │   ├── commissions.js   งานจ้างวาดทุกขั้นตอน
-│   │   ├── messages.js      ข้อความส่วนตัว
-│   │   ├── notifications.js การแจ้งเตือน
-│   │   └── admin.js         แอดมิน
+│   │   ├── auth.js         # Authentication and profile switching
+│   │   ├── me.js           # Account and profile settings
+│   │   ├── artworks.js     # Artwork management and interactions
+│   │   ├── artists.js      # Artist discovery and following
+│   │   ├── shop.js         # Cart, checkout, orders and downloads
+│   │   ├── commissions.js  # Commission workflow
+│   │   ├── messages.js     # Private messaging
+│   │   ├── notifications.js
+│   │   ├── tags.js         # Artwork tags
+│   │   └── admin.js        # Administrative operations
+│   │
 │   ├── utils/
-│   │   ├── state.js         รวมข้อมูลที่หน้าเว็บต้องใช้ (ตามสิทธิ์ผู้ใช้)
-│   │   ├── pricing.js       คำนวณราคา/ตัวเลือก (ฝั่งเซิร์ฟเวอร์คำนวณเอง)
-│   │   └── ...              อัปโหลด รหัสผ่าน แจ้งเตือน
-│   └── uploads/          ไฟล์รูป (artworks, avatars, covers, reviews = สาธารณะ · references, sketches = ส่วนตัว)
-└── frontend/             HTML / CSS / JavaScript ธรรมดา (ไม่มี framework)
-    ├── index.html        โครงหน้าเว็บ + ลำดับการโหลดสคริปต์
-    ├── css/style.css     สไตล์ทั้งเว็บ (สีหลักแก้ที่ :root)
+│   │   ├── state.js        # User-specific application state
+│   │   ├── pricing.js      # Server-side price calculation
+│   │   ├── password.js     # Password utilities
+│   │   ├── upload.js       # File upload utilities
+│   │   └── ...
+│   │
+│   └── uploads/            # Uploaded artwork and user files
+│
+└── frontend/
+    ├── index.html          # Main application page
+    ├── css/
+    │   └── style.css       # Global styles
+    ├── img/                # Branding and image assets
     └── js/
-        ├── i18n.js       คำแปลไทย/อังกฤษ
-        ├── store.js      ข้อมูลจากเซิร์ฟเวอร์ + ฟังก์ชันคำนวณ
-        ├── ui.js         คอมโพเนนต์ที่ใช้ร่วมกัน (การ์ด ปุ่ม หน้าต่างยืนยัน)
-        ├── api.js        เรียก backend, โทเคน, ตะกร้าผู้เยี่ยมชม
-        ├── pages/        แต่ละหน้า (home, explore, artwork, shop, artists, auth (+ลืมรหัสผ่าน),
-        │                 commissions, dashboard (+ฟอร์มหลายรูป), inbox, account (+สลับโปรไฟล์), admin)
-        └── app.js        เมนู, เปลี่ยนหน้า, การกดปุ่มและส่งฟอร์มทั้งหมด
+        ├── i18n.js         # Thai and English translations
+        ├── store.js        # Application data and state
+        ├── ui.js           # Reusable UI components
+        ├── api.js          # API communication and tokens
+        ├── app.js          # Navigation and event handling
+        └── pages/          # Individual application pages
 ```
 
-## วิธีรัน
+## 4. Getting Started
 
-1. **ฐานข้อมูล** — MySQL Workbench → เปิด `db/full_dump.sql` กด ⚡ ไฟล์เดียวจบ
-   (มีข้อมูลและผลงานที่อัปโหลดไว้ ใช้คู่กับรูปใน `backend/uploads/` · ไม่ต้องรัน schema.sql/seed.sql)
-   ถ้าอยากเริ่มจากข้อมูลตัวอย่างเปล่า ๆ แทน: เปิด `db/schema.sql` กด ⚡ แล้วเปิด `db/seed.sql` กด ⚡
-   (schema.sql ลบฐานข้อมูล `artalley` เดิมแล้วสร้างใหม่ · ฐานข้อมูล `shatter` ของเวอร์ชันก่อนไม่ถูกแตะ ลบเองได้ถ้าไม่ใช้แล้ว)
-2. **ตั้งค่า** — ใน `backend/` คัดลอก `.env.example` เป็น `.env` แล้วแก้ `DB_PASSWORD`
-   (ถ้าคัดลอก `.env` มาจากเวอร์ชันก่อน ให้เปลี่ยน `DB_NAME=shatter` เป็น `DB_NAME=artalley`)
-3. **รัน**
-   ```bash
-   cd backend
-   npm install
-   npm start
-   ```
-4. เปิด **http://localhost:3000**
+### Prerequisites
 
-## บัญชีทดลอง (รหัสผ่าน `password123`)
+Before running the application, make sure the following software is installed:
 
-หน้าเข้าสู่ระบบไม่แสดงบัญชีเหล่านี้แล้ว (เหมือนเว็บจริง) ต้องพิมพ์อีเมลและรหัสผ่านเอง
-ก่อนเปิดให้คนอื่นใช้จริง ควรลบบัญชีตัวอย่างหรือเปลี่ยนรหัสผ่าน โดยเฉพาะบัญชีแอดมิน
+- Node.js 18 or later, with npm
+- MySQL Server 8
+- MySQL Workbench or another MySQL client
+- Git (optional, for cloning the repository)
 
-| ประเภท | อีเมล |
+### Step 1: Download the Project
+
+Clone the repository:
+
+```bash
+git clone https://github.com/Natcharin-123/art-alley.git
+cd art-alley
+```
+
+Alternatively, download the repository as a ZIP file and extract it to your local machine.
+
+### Step 2: Set Up the Database
+
+Open MySQL Workbench and connect to your local MySQL server.
+
+Choose one of the following database setup options.
+
+**Option A — Existing Demo Database (Recommended)**
+
+Open and execute:
+
+```text
+db/full_dump.sql
+```
+
+This file contains the existing demonstration data and artwork records associated with the images stored in `backend/uploads/`.
+
+There is no need to execute `schema.sql` or `seed.sql` separately when using this option.
+
+**Option B — Fresh Database with Sample Data**
+
+Execute the following files in order:
+
+```text
+db/schema.sql
+db/seed.sql
+```
+
+**Warning:** Running `schema.sql` deletes and recreates the existing `artalley` database. Back up any important data before executing this script.
+
+The previous `shatter` database is not affected by `schema.sql`.
+
+**About `add_*.sql`:** these scripts only upgrade a database created with an earlier version of the project. Options A and B already include every change, so a new installation does not need them.
+
+### Step 3: Configure Environment Variables
+
+Navigate to the `backend` directory and create a `.env` file by copying `.env.example`.
+
+For Windows PowerShell:
+
+```powershell
+cd backend
+Copy-Item .env.example .env
+```
+
+For macOS or Linux:
+
+```bash
+cd backend
+cp .env.example .env
+```
+
+Open `.env` and configure the database credentials, particularly:
+
+```env
+DB_NAME=artalley
+DB_PASSWORD=your_mysql_password
+```
+
+Update the remaining environment variables as required by your local configuration.
+
+If you are using an environment configuration from the previous Shatter version, change `DB_NAME` from `shatter` to `artalley`.
+
+Do not commit the `.env` file or real credentials to version control.
+
+### Step 4: Install Dependencies and Start the Server
+
+From the `backend` directory, run:
+
+```bash
+npm install
+npm start
+```
+
+### Step 5: Open the Application
+
+Open the following URL in your browser:
+
+```text
+http://localhost:3000
+```
+
+The frontend is served through the backend server. Opening `frontend/index.html` directly is not recommended.
+
+## 5. Demo Accounts
+
+The following accounts are available for demonstration and testing.
+
+**Default demo password:** `password123`
+
+| Role | Email |
 |---|---|
-| ลูกค้า | customer@artalley.local |
-| ศิลปิน | ploy@artalley.local, mali@artalley.local, kai@artalley.local, nina@artalley.local, arthit@artalley.local |
-| แอดมิน (ไม่แสดงในหน้าเข้าสู่ระบบ) | admin@artalley.local |
-| ศิลปินที่ถูกระงับ (ตัวอย่าง) | ton@artalley.local |
+| Customer | customer@artalley.local |
+| Artist | ploy@artalley.local |
+| Artist | mali@artalley.local |
+| Artist | kai@artalley.local |
+| Artist | nina@artalley.local |
+| Artist | arthit@artalley.local |
+| Administrator | admin@artalley.local |
+| Suspended Artist | ton@artalley.local |
 
-## หลักการทำงาน (สำหรับคนที่จะแก้โค้ดต่อ)
+Demo credentials are not displayed on the login page and must be entered manually.
 
-- หน้าเว็บโหลดข้อมูลทั้งหมดที่ผู้ใช้มีสิทธิ์เห็นจาก `GET /api/state` ครั้งเดียว แล้วสร้างหน้าจากข้อมูลนั้น
-- ทุกการกระทำ (ใส่ตะกร้า, ส่งข้อความ ฯลฯ) เรียก API เฉพาะเรื่อง → backend ตรวจสิทธิ์และบันทึก → หน้าเว็บโหลด `/api/state` ใหม่
-- **การตรวจสิทธิ์ทั้งหมดอยู่ที่ backend** หน้าเว็บซ่อนปุ่มเพื่อความสะดวกเท่านั้น
-- ราคาในคำสั่งซื้อ backend คำนวณเองจาก `utils/pricing.js` ไม่เชื่อราคาที่หน้าเว็บส่งมา
-- รูปอ้างอิงและสเก็ตช์งานจ้างเป็นไฟล์ส่วนตัว โหลดผ่าน API ที่ตรวจว่าเป็นคู่สัญญาเท่านั้น ไฟล์ดิจิทัลที่ขายก็ดาวน์โหลดได้เฉพาะคนที่ซื้อแล้ว
-- การกระทำของแอดมิน (ระงับบัญชี, เข้าใช้ในฐานะ ฯลฯ) ถูกบันทึกในตาราง `admin_audit`
-- **บัญชีกับโปรไฟล์:** ตาราง `accounts` เก็บอีเมล+รหัสผ่าน, ตาราง `users` คือโปรไฟล์ (ลูกค้า/ศิลปิน/แอดมิน) ที่ผูกกับบัญชี
-  ทุกอย่างอื่น (ผลงาน ออเดอร์ งานจ้าง) ผูกกับโปรไฟล์ · การระงับก็ระงับเป็นรายโปรไฟล์
-- **ลืมรหัสผ่าน:** ยังไม่ได้ต่อระบบส่งอีเมล ลิงก์ตั้งรหัสผ่านใหม่จะพิมพ์ใน terminal ที่รัน `npm start`
-  และหน้าเว็บจะโชว์ลิงก์เป็น "อีเมลจำลอง" ให้ (เฉพาะตอน `NODE_ENV` ไม่ใช่ `production`) ถ้าจะใช้จริงให้ต่อระบบส่งอีเมลใน `routes/auth.js` ตรง `/auth/forgot`
+**Security notice:** These accounts are intended for local development and demonstration only. Remove or change all default credentials, especially administrator credentials, before deploying the application to a publicly accessible environment.
 
-**ข้อจำกัดที่ควรรู้:** การโหลดข้อมูลทั้งหมดผ่าน `/api/state` เหมาะกับโปรเจกต์สาธิตที่ข้อมูลไม่เยอะ
-ถ้าข้อมูลโตขึ้นมาก ควรแยกเป็น API ต่อหน้าและแบ่งหน้า (pagination) · การชำระเงินยังเป็นแบบสาธิต ไม่ตัดเงินจริง ·
-ยังไม่มีลืมรหัสผ่านทางอีเมล
+## 6. System Architecture
 
-## ปัญหาที่พบบ่อย
+Art Alley follows a client-server architecture with a REST API and a relational database.
 
-- **หน้าเว็บขึ้น "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้"** — ยังไม่ได้รัน `npm start` หรือเปิดไฟล์ HTML ตรง ๆ (ต้องเปิดผ่าน http://localhost:3000)
-- **`Access denied for user 'root'`** — รหัสผ่านใน `backend/.env` ไม่ตรง
-- **`Unknown database 'artalley'`** — ยังไม่ได้รัน `db/schema.sql` หรือ `DB_NAME` ใน `.env` ยังเป็นชื่อเก่า
-- **`Port 3000 is already in use`** — เปลี่ยน `PORT` ใน `.env`
-- **ดูว่า API ตอบอะไร** — กด F12 → แท็บ Network
+```text
+Frontend (HTML / CSS / JavaScript)
+                |
+                | HTTP / REST API
+                v
+Backend (Node.js / Express)
+                |
+                | SQL Queries
+                v
+Database (MySQL)
+```
+
+### Application State Management
+
+The frontend retrieves application data through:
+
+```http
+GET /api/state
+```
+
+The backend returns data according to the authenticated user's permissions.
+
+When a user performs an action, such as adding an artwork to the cart or sending a message, the frontend calls the corresponding API endpoint. The backend validates the request, performs the database operation, and the frontend refreshes the application state.
+
+### Account and Profile Architecture
+
+The system separates authentication accounts from user profiles.
+
+- The `accounts` table stores authentication information, including email addresses and passwords in their stored representation.
+- The `users` table stores customer, artist, and administrator profiles associated with accounts.
+- Artworks, orders, and commissions are associated with individual profiles.
+- Profile suspension is applied at the profile level rather than the entire account level.
+
+This architecture allows a single account to support both customer and artist roles.
+
+### Commission Workflow
+
+The commission system supports the interaction between customers and artists throughout the commission process, including:
+
+```text
+Commission Request
+        |
+        v
+Quotation
+        |
+        v
+Approval
+        |
+        v
+Work in Progress / Revisions
+        |
+        v
+Delivery
+        |
+        v
+Completion
+```
+
+## 7. Security and Business Logic
+
+The application includes the following security and business logic mechanisms:
+
+- **Server-side authorization:** Access control is handled by the backend. Frontend visibility restrictions are used for interface convenience rather than security enforcement.
+- **Server-side pricing:** Order prices are calculated by `utils/pricing.js` rather than trusting prices submitted by the client.
+- **Private file access:** Commission references and sketches are accessible through API endpoints that verify user permissions.
+- **Rich text sanitization:** Formatted artwork descriptions are filtered with an allow-list (`sanitize-html`) to prevent cross-site scripting (XSS).
+- **Digital artwork protection:** Purchased digital files are available for download only to authorized customers.
+- **Profile suspension:** Restricted profiles are checked through authentication middleware.
+- **Administrative audit logs:** Administrative actions, including profile suspension and impersonation, are recorded in the `admin_audit` table.
+- **Password reset:** Password reset links are single-use and expire after 30 minutes.
+
+### File Storage
+
+Uploaded files are stored locally under `backend/uploads/`.
+
+| Directory | Access Type |
+|---|---|
+| `artworks/` | Public |
+| `avatars/` | Public |
+| `covers/` | Public |
+| `reviews/` | Public |
+| `references/` | Restricted |
+| `sketches/` | Restricted |
+
+Restricted files are served through permission-controlled API endpoints.
+
+## 8. Known Limitations
+
+This version was developed primarily for academic demonstration and local testing. It is not intended to be a production-ready marketplace.
+
+| Area | Current Limitation |
+|---|---|
+| Scalability | Application data is retrieved through a centralized `/api/state` endpoint. |
+| Pagination | Large datasets may require dedicated endpoints and pagination. |
+| Payment | Payments and artist payouts are simulated. No real financial transactions are performed. |
+| Password Reset | Email delivery has not been integrated. |
+| File Storage | Uploaded files are stored on the local file system. |
+| Demo Accounts | Default demonstration credentials must be removed or changed before deployment. |
+
+### Password Reset in Development
+
+Password reset links are currently printed in the backend terminal.
+
+When `NODE_ENV` is not set to `production`, the frontend also displays a simulated email containing the reset link.
+
+For production use, an email delivery service should be integrated into the `/auth/forgot` endpoint in `backend/routes/auth.js`.
+
+## 9. Troubleshooting
+
+| Issue | Possible Solution |
+|---|---|
+| Unable to connect to the server | Make sure `npm start` is running and access the application through `http://localhost:3000`. |
+| `Access denied for user 'root'` | Verify the MySQL password in `backend/.env`. |
+| `Unknown database 'artalley'` | Import the database and verify `DB_NAME` in `.env`. |
+| `Unknown column ...` | The database is from an older version. Run the matching `add_*.sql` scripts or reinstall with Option A or B. |
+| `Port 3000 is already in use` | Change the `PORT` value in `.env` or stop the conflicting process. |
+| API request failed | Open browser Developer Tools (F12) and inspect the Network tab. |
+| Missing artwork images | Ensure the database records correspond to the files in `backend/uploads/`. |
+
+## 10. Future Improvements
+
+Potential improvements for future development include:
+
+- Dedicated API endpoints and pagination.
+- Improved database query performance.
+- Automated unit, integration, and end-to-end testing.
+- Additional security testing and validation.
+- Real email delivery for password recovery.
+- Payment gateway integration.
+- Cloud-based file storage.
+- Production deployment and monitoring.
+- Further UI/UX and accessibility improvements.
+
+## 11. Demo Content and Image Disclaimer
+
+### Demo Content & Limitations
+
+Some UI elements and sample content are included for demonstration purposes only and are not connected to backend functionality. Demo images are sourced from free image websites or generated by AI.
+
+### Image Disclaimer
+
+Demo images are sourced from free online image platforms and AI-generated content, and are used for educational and demonstration purposes only. Third-party images remain subject to their respective licenses.
