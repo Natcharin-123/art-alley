@@ -117,7 +117,7 @@ router.post("/auth/profiles", requireAuth, asyncHandler(async (req, res) => {
 // ลืมรหัสผ่าน
 // POST /api/auth/forgot { email }  ตอบเหมือนกันเสมอ ไม่บอกว่าอีเมลมีในระบบหรือไม่
 // ยังไม่ได้ต่อระบบส่งอีเมล: ลิงก์จะพิมพ์ใน console ของเซิร์ฟเวอร์
-// และส่งกลับมาใน devLink เฉพาะตอนพัฒนา (NODE_ENV ไม่ใช่ production)
+// และส่งกลับมาใน devLink เฉพาะตอนพัฒนา (NODE_ENV=development เท่านั้น)
 // ---------------------------------------------------------------------
 const sha256 = (s) => crypto.createHash("sha256").update(s).digest("hex");
 
@@ -136,7 +136,7 @@ router.post("/auth/forgot", asyncHandler(async (req, res) => {
       console.log(`[ลืมรหัสผ่าน] ${email}: http://localhost:${process.env.PORT || 3000}/${devLink}`);
     }
   }
-  res.json({ ok: true, devLink: process.env.NODE_ENV === "production" ? null : devLink });
+  res.json({ ok: true, devLink: process.env.NODE_ENV === "development" ? devLink : null });
 }));
 
 async function validReset(token) {

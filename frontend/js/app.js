@@ -139,6 +139,7 @@ document.addEventListener("click", async (e) => {
   if (act === "menu") { openMenu = openMenu === el.dataset.v ? null : el.dataset.v; render(); return; }
   if (openMenu && act !== "lang") openMenu = null;
   if (act === "drawer") return drawer(true);
+  if (act === "reload") return location.reload();
   if (act === "orig") { // สลับดูต้นฉบับ / คำแปล
     const ks = el.dataset.k.split(" "), on = !ks.every((k) => showOriginal.has(k));
     ks.forEach((k) => (on ? showOriginal.add(k) : showOriginal.delete(k)));
@@ -641,6 +642,6 @@ document.addEventListener("submit", async (e) => {
     await loadState();
     render();
   } catch (err) {
-    $("#app").innerHTML = `<div class="narrow page"><div class="empty">${esc(err.message)}<br><br><button class="btn" onclick="location.reload()">${t("retry")}</button></div></div>`;
+    $("#app").innerHTML = `<div class="narrow page"><div class="empty">${esc(err.message)}<br><br><button class="btn" data-act="reload">${t("retry")}</button></div></div>`;
   }
 })();

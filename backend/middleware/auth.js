@@ -4,7 +4,8 @@ const jwt = require("jsonwebtoken");
 const pool = require("../config/db");
 const { HttpError } = require("../utils/helpers");
 
-const SECRET = () => process.env.JWT_SECRET || "dev-secret-change-me";
+// server.js ตรวจแล้วว่า JWT_SECRET ยาวพอก่อนเริ่มทำงาน จึงไม่มีค่าเริ่มต้น
+const SECRET = () => process.env.JWT_SECRET;
 
 function signToken(userId, impersonatorId = null) {
   const payload = { id: userId };

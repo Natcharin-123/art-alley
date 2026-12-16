@@ -3,13 +3,42 @@
 // รัน: npm install แล้ว npm start -> เปิด http://localhost:3000
 // =====================================================================
 require("dotenv").config();
+const jwtSecret = process.env.JWT_SECRET || "";
+if (jwtSecret.length < 32 || jwtSecret.startsWith("change-this")) {
+  console.error("JWT_SECRET ไม่ปลอดภัย: ต้องยาวอย่างน้อย 32 ตัวอักษร และห้ามใช้ค่าตัวอย่างจาก .env.example");
+  process.exit(1);
+}
 const express = require("express");
 const path = require("path");
 const multer = require("multer");
 const pool = require("./config/db");
+const helmet = require("helmet");
+const { rateLimit } = require("express-rate-limit");
 
 const app = express();
 app.use(express.json({ limit: "1mb" }));
+
+// ---------- ความปลอดภัย ----------
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      ...helmet.contentSecurityPolicy.getDefaultDirectives(),
+      "img-src": ["'self'", "data:", "blob:"],   // blob: ใช้แสดงสเก็ตช์/รูปอ้างอิงส่วนตัว
+      "upgrade-insecure-requests": null,          // กันปัญหา Safari บน localhost
+    },
+  },
+}));
+
+// จำกัดการเดารหัสผ่านและการขอรีเซ็ต: 20 ครั้งต่อ 15 นาทีต่อ IP
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "ลองบ่อยเกินไป กรุณารอ 15 นาทีแล้วลองใหม่" },
+});
+for (const p of ["login", "register", "forgot", "reset"]) app.use(`/api/auth/${p}`, authLimiter);
+
 
 // ---------- API ----------
 app.use("/api", require("./routes/auth"));          // /api/state, /api/auth/*
