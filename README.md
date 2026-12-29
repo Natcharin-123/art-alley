@@ -6,6 +6,18 @@ The platform supports both traditional and digital artwork, bilingual interfaces
 
 This project was developed as a university group project and evolved from the earlier Shatter prototype.
 
+Built as a team project for DES322 Digital Business Experience (SIIT, Thammasat University), team of 7.
+
+> **Status:** university demo. Payments are simulated and no real emails are sent.
+
+## My Role
+
+UI/UX design for the platform (artist discovery, filtering artworks by style and budget, and the commission request flow), including the team survey that shaped the design.
+
+## AI Assistance
+
+The code was written with AI assistance (Claude) from our prompts and design. The team tested the features, and the code was later reviewed for security issues and hardened.
+
 ## 1. Key Features
 
 ### Customer Features
@@ -202,6 +214,8 @@ DB_PASSWORD=your_mysql_password
 
 Update the remaining environment variables as required by your local configuration.
 
+Set `JWT_SECRET` to a random string of at least 32 characters (the command to generate one is in `.env.example`). The server refuses to start if it is shorter or still the example value.
+
 If you are using an environment configuration from the previous Shatter version, change `DB_NAME` from `shatter` to `artalley`.
 
 Do not commit the `.env` file or real credentials to version control.
@@ -316,10 +330,13 @@ The application includes the following security and business logic mechanisms:
 - **Server-side pricing:** Order prices are calculated by `utils/pricing.js` rather than trusting prices submitted by the client.
 - **Private file access:** Commission references and sketches are accessible through API endpoints that verify user permissions.
 - **Rich text sanitization:** Formatted artwork descriptions are filtered with an allow-list (`sanitize-html`) to prevent cross-site scripting (XSS).
-- **Digital artwork protection:** Purchased digital files are available for download only to authorized customers.
+- **Digital artwork download:** Purchased digital works are downloaded through an order-scoped endpoint that checks the buyer. Prototype limitation: the downloadable file is the same image as the public preview, so original files are not yet stored privately.
 - **Profile suspension:** Restricted profiles are checked through authentication middleware.
 - **Administrative audit logs:** Administrative actions, including profile suspension and impersonation, are recorded in the `admin_audit` table.
 - **Password reset:** Password reset links are single-use and expire after 30 minutes.
+- **JWT secret check:** The server exits at startup if `JWT_SECRET` is missing, shorter than 32 characters, or still the example value.
+- **Security headers:** `helmet` adds standard HTTP security headers and a Content Security Policy.
+- **Rate limiting:** Login, register, forgot-password and reset endpoints are limited to 20 requests per 15 minutes per IP.
 
 ### File Storage
 
@@ -353,7 +370,7 @@ This version was developed primarily for academic demonstration and local testin
 
 Password reset links are currently printed in the backend terminal.
 
-When `NODE_ENV` is not set to `production`, the frontend also displays a simulated email containing the reset link.
+When `NODE_ENV=development` (set in `.env.example`), the frontend also displays a simulated email containing the reset link. In any other mode the link is not shown on the page.
 
 For production use, an email delivery service should be integrated into the `/auth/forgot` endpoint in `backend/routes/auth.js`.
 
@@ -363,6 +380,7 @@ For production use, an email delivery service should be integrated into the `/au
 |---|---|
 | Unable to connect to the server | Make sure `npm start` is running and access the application through `http://localhost:3000`. |
 | `Access denied for user 'root'` | Verify the MySQL password in `backend/.env`. |
+| Server exits with "JWT_SECRET ไม่ปลอดภัย" | Set `JWT_SECRET` in `backend/.env` to a random string of at least 32 characters. |
 | `Unknown database 'artalley'` | Import the database and verify `DB_NAME` in `.env`. |
 | `Unknown column ...` | The database is from an older version. Run the matching `add_*.sql` scripts or reinstall with Option A or B. |
 | `Port 3000 is already in use` | Change the `PORT` value in `.env` or stop the conflicting process. |
