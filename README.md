@@ -12,7 +12,7 @@ Built as a team project for DES322 Digital Business Experience (SIIT, Thammasat 
 
 ## My Role
 
-UI/UX design for the platform (artist discovery, filtering artworks by style and budget, and the commission request flow), including the team survey that shaped the design.
+UI/UX design for the platform (artist discovery, filtering artworks by style and budget, and the commission request flow).
 
 ## AI Assistance
 
